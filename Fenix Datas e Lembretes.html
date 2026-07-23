@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fênix • Calculadora de Idade</title>
+<style>
+  :root{
+    --header:#041273;
+    --bg:#F3F4F9;
+    --gold:#9E8A06;
+    --blue:#0621A1;
+    --text:#020733;
+    --alert:#736504;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px;}
+  header{
+    background:var(--header);color:#fff;padding:18px 20px;
+    display:flex;align-items:center;gap:12px;
+    box-shadow:0 2px 6px rgba(0,0,0,.15);
+  }
+  header .logo{
+    width:38px;height:38px;border-radius:8px;background:var(--gold);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--header);font-size:18px;
+  }
+  header h1{font-size:17px;font-weight:600;}
+  header p{font-size:11px;opacity:.8;}
+  main{max-width:560px;margin:0 auto;padding:20px 16px;}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
+  .tab{
+    flex:1;min-width:150px;background:#fff;border:1px solid #dfe1ee;border-radius:10px;
+    padding:10px 8px;text-align:center;font-size:12.5px;font-weight:600;color:var(--header);
+    cursor:pointer;transition:.15s;
+  }
+  .tab.active{background:var(--header);color:#fff;border-color:var(--header);}
+  .card{
+    background:#fff;border-radius:14px;padding:22px 20px;box-shadow:0 2px 10px rgba(4,18,115,.08);
+    margin-bottom:16px;
+  }
+  .card h2{font-size:15px;color:var(--header);margin-bottom:4px;}
+  .card .desc{font-size:12.5px;color:#5a5f78;margin-bottom:16px;}
+  .field{margin-bottom:14px;}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:6px;}
+  input{
+    width:100%;padding:11px 12px;border:1.5px solid #dfe1ee;border-radius:8px;font-size:14px;
+    color:var(--text);background:#fbfbfe;
+  }
+  input:focus{outline:none;border-color:var(--blue);}
+  .row{display:flex;gap:10px;}
+  .row .field{flex:1;}
+  button.calc{
+    width:100%;padding:13px;border:none;border-radius:9px;background:var(--gold);
+    color:#fff;font-weight:700;font-size:14.5px;cursor:pointer;margin-top:4px;
+    transition:.15s;
+  }
+  button.calc:hover{opacity:.9;}
+  .result{
+    margin-top:16px;padding:16px;border-radius:10px;background:#F3F4F9;border:1px solid #dfe1ee;
+    display:none;
+  }
+  .result.show{display:block;}
+  .result .big{font-size:22px;font-weight:800;color:var(--header);margin-bottom:4px;}
+  .result .sub{font-size:12.5px;color:#5a5f78;}
+  .error{
+    margin-top:10px;padding:10px 12px;border-radius:8px;background:#fdf6e3;color:var(--alert);
+    font-size:12.5px;font-weight:600;display:none;
+  }
+  .error.show{display:block;}
+  footer{text-align:center;font-size:11px;color:#8b8fa3;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">F</div>
+  <div>
+    <h1>Calculadora de Idade</h1>
+    <p>Fênix Soluções Tecnológicas</p>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <div class="tab active" data-tab="1">Nasc. completo → Idade</div>
+    <div class="tab" data-tab="2">Dia/mês + idade → Ano</div>
+    <div class="tab" data-tab="3">Idade em data futura</div>
+    <div class="tab" data-tab="4">Quando terei X anos</div>
+  </div>
+
+  <!-- MODO 1 -->
+  <div class="card" id="panel-1">
+    <h2>Data de nascimento completa</h2>
+    <div class="desc">Informe dia/mês/ano e eu calculo sua idade atual exata.</div>
+    <div class="row">
+      <div class="field"><label>Dia</label><input type="number" id="m1-dia" placeholder="04" min="1" max="31"></div>
+      <div class="field"><label>Mês</label><input type="number" id="m1-mes" placeholder="12" min="1" max="12"></div>
+      <div class="field"><label>Ano</label><input type="number" id="m1-ano" placeholder="1973" min="1900" max="2026"></div>
+    </div>
+    <button class="calc" onclick="calc1()">Calcular idade</button>
+    <div class="error" id="err-1"></div>
+    <div class="result" id="res-1"></div>
+  </div>
+
+  <!-- MODO 2 -->
+  <div class="card" id="panel-2" style="display:none">
+    <h2>Dia/mês + idade atual</h2>
+    <div class="desc">Informe dia/mês de nascimento e sua idade atual — eu calculo o ano de nascimento.</div>
+    <div class="row">
+      <div class="field"><label>Dia</label><input type="number" id="m2-dia" placeholder="04" min="1" max="31"></div>
+      <div class="field"><label>Mês</label><input type="number" id="m2-mes" placeholder="12" min="1" max="12"></div>
+    </div>
+    <div class="field"><label>Idade atual</label><input type="number" id="m2-idade" placeholder="50" min="0" max="130"></div>
+    <button class="calc" onclick="calc2()">Calcular ano de nascimento</button>
+    <div class="error" id="err-2"></div>
+    <div class="result" id="res-2"></div>
+  </div>
+
+  <!-- MODO 3 -->
+  <div class="card" id="panel-3" style="display:none">
+    <h2>Idade em uma data futura</h2>
+    <div class="desc">Informe sua data de nascimento e uma data final — eu calculo quantos anos você terá nessa data.</div>
+    <div class="row">
+      <div class="field"><label>Dia nasc.</label><input type="number" id="m3-dia" placeholder="04" min="1" max="31"></div>
+      <div class="field"><label>Mês nasc.</label><input type="number" id="m3-mes" placeholder="12" min="1" max="12"></div>
+      <div class="field"><label>Ano nasc.</label><input type="number" id="m3-ano" placeholder="1973" min="1900" max="2026"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Dia final</label><input type="number" id="m3-dia2" placeholder="04" min="1" max="31"></div>
+      <div class="field"><label>Mês final</label><input type="number" id="m3-mes2" placeholder="12" min="1" max="12"></div>
+      <div class="field"><label>Ano final</label><input type="number" id="m3-ano2" placeholder="2026" min="1900" max="2200"></div>
+    </div>
+    <button class="calc" onclick="calc3()">Calcular idade na data</button>
+    <div class="error" id="err-3"></div>
+    <div class="result" id="res-3"></div>
+  </div>
+
+  <!-- MODO 4 -->
+  <div class="card" id="panel-4" style="display:none">
+    <h2>Quando terei X anos</h2>
+    <div class="desc">Informe sua data de nascimento e a idade desejada — eu digo em que dia/mês/ano isso ocorrerá.</div>
+    <div class="row">
+      <div class="field"><label>Dia nasc.</label><input type="number" id="m4-dia" placeholder="04" min="1" max="31"></div>
+      <div class="field"><label>Mês nasc.</label><input type="number" id="m4-mes" placeholder="12" min="1" max="12"></div>
+      <div class="field"><label>Ano nasc.</label><input type="number" id="m4-ano" placeholder="1973" min="1900" max="2026"></div>
+    </div>
+    <div class="field"><label>Idade desejada</label><input type="number" id="m4-idade" placeholder="60" min="0" max="150"></div>
+    <button class="calc" onclick="calc4()">Calcular data</button>
+    <div class="error" id="err-4"></div>
+    <div class="result" id="res-4"></div>
+  </div>
+
+  <footer>Fênix Soluções Tecnológicas • Aracaju/SE</footer>
+</main>
+
+<script>
+var tabs = document.querySelectorAll('.tab');
+for (var i=0;i<tabs.length;i++){
+  tabs[i].addEventListener('click', function(){
+    var id = this.getAttribute('data-tab');
+    for (var j=0;j<tabs.length;j++){ tabs[j].classList.remove('active'); }
+    this.classList.add('active');
+    for (var k=1;k<=4;k++){ document.getElementById('panel-'+k).style.display = (k==id)?'block':'none'; }
+  });
+}
+
+function isValidDate(d,m,y){
+  if (!d||!m||!y) return false;
+  d=parseInt(d);m=parseInt(m);y=parseInt(y);
+  if (m<1||m>12||d<1) return false;
+  var dt = new Date(y,m-1,d);
+  return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d;
+}
+
+function showError(id,msg){
+  var el = document.getElementById('err-'+id);
+  el.textContent = msg;
+  el.classList.add('show');
+  document.getElementById('res-'+id).classList.remove('show');
+}
+function clearError(id){
+  document.getElementById('err-'+id).classList.remove('show');
+}
+function fmt(d,m,y){
+  return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
+}
+
+// MODO 1: nascimento completo -> idade atual
+function calc1(){
+  var d=document.getElementById('m1-dia').value;
+  var m=document.getElementById('m1-mes').value;
+  var y=document.getElementById('m1-ano').value;
+  if (!isValidDate(d,m,y)){ showError(1,'Data de nascimento inválida.'); return; }
+  var hoje = new Date();
+  var nasc = new Date(y,m-1,d);
+  if (nasc > hoje){ showError(1,'Data de nascimento não pode ser no futuro.'); return; }
+  clearError(1);
+  var idade = hoje.getFullYear() - nasc.getFullYear();
+  var aniversarioEsteAno = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
+  if (hoje < aniversarioEsteAno) idade--;
+
+  var proximo = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
+  if (proximo < hoje) proximo.setFullYear(proximo.getFullYear()+1);
+  var diasFalta = Math.ceil((proximo - hoje)/(1000*60*60*24));
+
+  var res = document.getElementById('res-1');
+  res.innerHTML = '<div class="big">'+idade+' anos</div><div class="sub">Nascido em '+fmt(d,m,y)+' • Próximo aniversário em '+diasFalta+' dia(s), em '+fmt(nasc.getDate(),nasc.getMonth()+1,proximo.getFullYear())+'</div>';
+  res.classList.add('show');
+}
+
+// MODO 2: dia/mes + idade atual -> ano de nascimento
+function calc2(){
+  var d=document.getElementById('m2-dia').value;
+  var m=document.getElementById('m2-mes').value;
+  var idade=document.getElementById('m2-idade').value;
+  if (!d||!m||m<1||m>12||d<1||d>31){ showError(2,'Informe dia e mês válidos.'); return; }
+  if (idade===''||idade<0){ showError(2,'Informe uma idade válida.'); return; }
+  clearError(2);
+  idade = parseInt(idade);
+  var hoje = new Date();
+  var aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
+  // se já fez aniversário este ano, nasceu em (ano atual - idade); senão, (ano atual - idade - 1)
+  var anoNasc;
+  if (hoje >= aniversarioEsteAno){
+    anoNasc = hoje.getFullYear() - idade;
+  } else {
+    anoNasc = hoje.getFullYear() - idade - 1;
+  }
+  var res = document.getElementById('res-2');
+  res.innerHTML = '<div class="big">Nascido em '+anoNasc+'</div><div class="sub">Data completa estimada: '+fmt(d,m,anoNasc)+' (considerando '+idade+' anos completos hoje)</div>';
+  res.classList.add('show');
+}
+
+// MODO 3: nascimento completo + data final -> idade nessa data
+function calc3(){
+  var d=document.getElementById('m3-dia').value;
+  var m=document.getElementById('m3-mes').value;
+  var y=document.getElementById('m3-ano').value;
+  var d2=document.getElementById('m3-dia2').value;
+  var m2=document.getElementById('m3-mes2').value;
+  var y2=document.getElementById('m3-ano2').value;
+  if (!isValidDate(d,m,y)){ showError(3,'Data de nascimento inválida.'); return; }
+  if (!isValidDate(d2,m2,y2)){ showError(3,'Data final inválida.'); return; }
+  var nasc = new Date(y,m-1,d);
+  var alvo = new Date(y2,m2-1,d2);
+  if (alvo < nasc){ showError(3,'A data final não pode ser anterior ao nascimento.'); return; }
+  clearError(3);
+  var idade = alvo.getFullYear() - nasc.getFullYear();
+  var aniversarioNoAlvo = new Date(alvo.getFullYear(), nasc.getMonth(), nasc.getDate());
+  if (alvo < aniversarioNoAlvo) idade--;
+  var res = document.getElementById('res-3');
+  res.innerHTML = '<div class="big">'+idade+' anos</div><div class="sub">Em '+fmt(d2,m2,y2)+', quem nasceu em '+fmt(d,m,y)+' terá '+idade+' anos completos</div>';
+  res.classList.add('show');
+}
+
+// MODO 4: nascimento completo + idade desejada -> data em que ocorrerá
+function calc4(){
+  var d=document.getElementById('m4-dia').value;
+  var m=document.getElementById('m4-mes').value;
+  var y=document.getElementById('m4-ano').value;
+  var idadeAlvo=document.getElementById('m4-idade').value;
+  if (!isValidDate(d,m,y)){ showError(4,'Data de nascimento inválida.'); return; }
+  if (idadeAlvo===''||idadeAlvo<0){ showError(4,'Informe uma idade desejada válida.'); return; }
+  clearError(4);
+  idadeAlvo = parseInt(idadeAlvo);
+  var anoData = parseInt(y) + idadeAlvo;
+  var dataOcorrencia = fmt(d,m,anoData);
+  var hoje = new Date();
+  var dataObj = new Date(anoData, m-1, d);
+  var diffDias = Math.round((dataObj - hoje)/(1000*60*60*24));
+  var subtxt;
+  if (diffDias > 0){
+    subtxt = 'Faltam aproximadamente '+diffDias+' dia(s) a partir de hoje';
+  } else if (diffDias < 0){
+    subtxt = 'Essa idade já foi atingida há '+Math.abs(diffDias)+' dia(s)';
+  } else {
+    subtxt = 'É hoje!';
+  }
+  var res = document.getElementById('res-4');
+  res.innerHTML = '<div class="big">'+dataOcorrencia+'</div><div class="sub">Data em que completará '+idadeAlvo+' anos • '+subtxt+'</div>';
+  res.classList.add('show');
+}
+</script>
+
+</body>
+</html>
