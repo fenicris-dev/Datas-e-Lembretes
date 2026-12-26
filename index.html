@@ -770,6 +770,12 @@ function removerId(r){ var c={}; for(var k in r){ if(k!=='id') c[k]=r[k]; } retu
 
 /* ===== CONTEÚDO (manual e changelog) — compartilhado entre o app e a geração dos arquivos MD/PDF ===== */
 var CHANGELOG = [
+  { v:'1.8', criado:'26/12/2026', modificado:'26/12/2026', itens:[
+    'Esqueci minha senha: a mensagem agora diz para qual e-mail o pedido foi enviado e lembra de conferir o spam e a aba Promoções.',
+    'Se o e-mail não tiver conta neste app, o aviso explica e indica Criar conta (cada app Fênix tem o seu próprio cadastro).',
+    'Avisos claros quando o endereço do app não está autorizado no Firebase ou quando o login por e-mail e senha está desativado.',
+    'O botão fica bloqueado por alguns segundos após o toque, para evitar pedidos repetidos.'
+  ]},
   { v:'1.7', criado:'25/12/2026', modificado:'25/12/2026', itens:[
     'Dados no caminho padrão Fênix: dados_pessoais/{uid}/datas-lembretes, com os registros em registro__{id} e os aparelhos de aviso em dispositivo__{token}.',
     'Registros e aparelhos criados da v1.4 à v1.6 (caminho users/...) são trazidos automaticamente para o caminho novo no primeiro acesso, sem perder nada.',
@@ -825,7 +831,7 @@ var MANUAL = [
   { t:'2. Entrar, criar conta e recuperar a senha', l:[
     '- Entrar: informe e-mail e senha e toque em Entrar.',
     '- Criar conta: informe e-mail, senha (mínimo 6 caracteres) e repita a senha. O app envia um e-mail de confirmação; use o link para confirmar. Você pode usar o app antes de confirmar, mas aparece um aviso no topo.',
-    '- Esqueci minha senha: digite o e-mail no campo e toque em Esqueci minha senha. Chega um e-mail com o link para criar outra senha.',
+    '- Esqueci minha senha: digite o e-mail no campo e toque em Esqueci minha senha. Chega um e-mail com o link para criar outra senha; se não aparecer, confira o spam e a aba Promoções. O cadastro vale só para este app: um e-mail usado em outro app Fênix precisa ser criado aqui também (Criar conta).',
     '- Sair: toque no círculo com as suas iniciais, no topo, e escolha Sair.'
   ]},
   { t:'3. Início', l:[
@@ -957,7 +963,7 @@ function gerarManualPDF(JsPDF,versao){
 
 
 /* ===================== APP ===================== */
-var APP_VERSION = '1.7';
+var APP_VERSION = '1.8';
 /* Caminho dos dados no Firestore: dados_pessoais/{uid}/{APP_ID}/registro__{id} e dispositivo__{token} */
 var APP_ID = 'datas-lembretes';
 var PREF_REG = 'registro__', PREF_DISP = 'dispositivo__';
@@ -1082,10 +1088,16 @@ ACTIONS.resetSenha=function(){
   limparMsgsAuth();
   var email=byId('login-email').value.trim();
   if(!email){ mostrarMsg('login-error','Digite seu e-mail no campo acima e toque em Esqueci minha senha.'); return; }
+  var btn=document.querySelector('[data-act="resetSenha"]'); if(btn) btn.disabled=true;
+  function liberar(){ setTimeout(function(){ if(btn) btn.disabled=false; },4000); }
   sendPasswordResetEmail(auth,email).then(function(){
-    mostrarMsg('login-ok','Se existir uma conta com este e-mail, enviamos o link para criar uma nova senha.');
+    mostrarMsg('login-ok','Pedido enviado para '+email+'. O e-mail pode levar alguns minutos: confira também o spam e a aba Promoções. Se não chegar, esta conta pode não existir neste app: use Criar conta.');
+    liberar();
   }).catch(function(err){
-    if(err&&err.code==='auth/user-not-found'){ mostrarMsg('login-ok','Se existir uma conta com este e-mail, enviamos o link para criar uma nova senha.'); return; }
+    var c=err&&err.code; liberar();
+    if(c==='auth/user-not-found'){ mostrarMsg('login-error','Não existe conta com este e-mail neste app. Cada app Fênix tem o seu próprio cadastro: use Criar conta.'); return; }
+    if(c==='auth/unauthorized-continue-uri'||c==='auth/invalid-continue-uri'){ mostrarMsg('login-error','Este endereço do app não está autorizado no Firebase (Authentication > Settings > Authorized domains).'); return; }
+    if(c==='auth/operation-not-allowed'){ mostrarMsg('login-error','Login por e-mail e senha não está ativado no Firebase deste app.'); return; }
     mostrarMsg('login-error',traduzErroFirebase(err));
   });
 };
