@@ -3,284 +3,1729 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fênix • Calculadora de Idade</title>
+<title>Fênix Datas e Lembretes</title>
+<meta name="theme-color" content="#041273">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root{
-    --header:#041273;
-    --bg:#F3F4F9;
-    --gold:#9E8A06;
-    --blue:#0621A1;
-    --text:#020733;
-    --alert:#736504;
-  }
+  :root{ --header:#041273; --grad:linear-gradient(90deg,#040798,#0076CE); --bg:#F3F4F9; --gold:#ffcb00; --accent:#ffcb00; --btn:#0076CE; --blue:#040798; --text:#020733; --alert:#6b5600; }
   *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;}
-  body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;}
+  body.no-scroll{overflow:hidden;}
+  button{font-family:inherit;}
+  button,select,input{min-height:44px;}
   header{
-    background:var(--header);color:#fff;padding:18px 20px;
-    display:flex;align-items:center;gap:12px;
+    background:var(--grad);color:#fff;padding:14px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;
     box-shadow:0 2px 6px rgba(0,0,0,.15);
   }
-  header .logo{
-    width:38px;height:38px;border-radius:8px;background:var(--gold);
-    display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--header);font-size:18px;
-  }
-  header h1{font-size:17px;font-weight:600;}
-  header p{font-size:11px;opacity:.8;}
-  main{max-width:560px;margin:0 auto;padding:20px 16px;}
-  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;}
-  .tab{
-    flex:1;min-width:150px;background:#fff;border:1px solid #dfe1ee;border-radius:10px;
-    padding:10px 8px;text-align:center;font-size:12.5px;font-weight:600;color:var(--header);
-    cursor:pointer;transition:.15s;
-  }
+  header .brand{display:flex;align-items:center;gap:10px;min-width:0;}
+  header .brand>div:last-child{min-width:0;}
+  header .logo{width:38px;height:38px;border-radius:8px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--header);font-size:18px;flex-shrink:0;}
+  header h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header p{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .header-actions{display:none;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0;}
+  :focus-visible{outline:3px solid #ffcb00;outline-offset:2px;}
+  input:focus-visible,select:focus-visible{outline-color:#0076CE;}
+  .hbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:0 12px;font-size:12px;cursor:pointer;white-space:nowrap;}
+  .hbtn.on{background:var(--accent);border-color:var(--accent);color:#020733;}
+  .conn{display:inline-flex;align-items:center;gap:5px;font-size:11px;opacity:.9;}
+  .conn .dot{width:9px;height:9px;border-radius:50%;background:#3ccf6b;}
+  .conn.sync .dot{background:#ffcb00;}
+  .conn.off .dot{background:#e5534b;}
+  main{max-width:640px;margin:0 auto;padding:18px 14px 8px;}
+  #auth-screen{max-width:420px;margin:30px auto;padding:0 16px;}
+  .estado{text-align:center;padding:40px 10px;color:#5a5f78;font-size:13px;}
+  .auth-card{background:#fff;border-radius:14px;padding:26px 22px;box-shadow:0 2px 10px rgba(4,18,115,.08);}
+  .auth-card h2{font-size:17px;color:var(--header);margin-bottom:6px;text-align:center;}
+  .auth-card .desc{font-size:12.5px;color:#5a5f78;margin-bottom:18px;text-align:center;}
+  .auth-tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .auth-tab{flex:1;border-radius:8px;border:1px solid #dfe1ee;font-size:13px;font-weight:600;color:var(--header);cursor:pointer;background:#fff;}
+  .auth-tab.active{background:var(--header);color:#fff;border-color:var(--header);}
+  .auth-error{margin:4px 0 10px;padding:9px 12px;border-radius:8px;background:#fff4c2;border-left:4px solid #ffcb00;color:var(--alert);font-size:12px;font-weight:600;display:none;}
+  .auth-error.show{display:block;}
+  .auth-ok{margin:4px 0 10px;padding:9px 12px;border-radius:8px;background:#e9f7ec;color:#1c6b34;font-size:12px;font-weight:600;display:none;}
+  .auth-ok.show{display:block;}
+  .link-btn{background:none;border:none;color:var(--blue);font-size:12.5px;font-weight:600;cursor:pointer;margin-top:10px;width:100%;text-decoration:underline;}
+  .banner{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff4c2;color:var(--alert);border:1px solid #ecdca0;border-left:4px solid #ffcb00;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:600;margin-bottom:14px;}
+  .banner .b-btns{display:flex;gap:8px;}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;}
+  .tab{flex:1;min-width:0;background:#fff;border:1px solid #dfe1ee;border-radius:10px;padding:2px;text-align:center;font-size:11.5px;font-weight:600;color:var(--header);cursor:pointer;position:relative;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;}
+  .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .tab.active{background:var(--header);color:#fff;border-color:var(--header);}
-  .card{
-    background:#fff;border-radius:14px;padding:22px 20px;box-shadow:0 2px 10px rgba(4,18,115,.08);
-    margin-bottom:16px;
-  }
+  .tab .count{position:absolute;top:-6px;right:-4px;background:var(--accent);color:#020733;font-size:10px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;display:none;align-items:center;justify-content:center;font-weight:700;}
+  .subtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .subtab{flex:1;min-width:130px;background:#fff;border:1px solid #dfe1ee;border-radius:9px;font-size:12px;font-weight:600;color:var(--header);cursor:pointer;padding:0 8px;}
+  .subtab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .card{background:#fff;border-radius:14px;padding:20px 18px;box-shadow:0 2px 10px rgba(4,18,115,.08);margin-bottom:14px;}
   .card h2{font-size:15px;color:var(--header);margin-bottom:4px;}
-  .card .desc{font-size:12.5px;color:#5a5f78;margin-bottom:16px;}
-  .field{margin-bottom:14px;}
-  label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:6px;}
-  input{
-    width:100%;padding:11px 12px;border:1.5px solid #dfe1ee;border-radius:8px;font-size:14px;
-    color:var(--text);background:#fbfbfe;
-  }
-  input:focus{outline:none;border-color:var(--blue);}
+  .card .desc{font-size:12.5px;color:#5a5f78;margin-bottom:14px;}
+  .field{margin-bottom:12px;}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:5px;}
+  input,select{width:100%;padding:0 12px;border:1.5px solid #dfe1ee;border-radius:8px;font-size:14px;color:#000;background:#fbfbfe;}
+  input:focus,select:focus{outline:none;border-color:var(--blue);}
   .row{display:flex;gap:10px;}
   .row .field{flex:1;}
-  button.calc{
-    width:100%;padding:13px;border:none;border-radius:9px;background:var(--gold);
-    color:#fff;font-weight:700;font-size:14.5px;cursor:pointer;margin-top:4px;
-    transition:.15s;
-  }
-  button.calc:hover{opacity:.9;}
-  .result{
-    margin-top:16px;padding:16px;border-radius:10px;background:#F3F4F9;border:1px solid #dfe1ee;
-    display:none;
-  }
+  button.calc{width:100%;border:none;border-radius:9px;background:var(--btn);color:#fff;font-weight:700;font-size:14.5px;cursor:pointer;margin-top:4px;}
+  button.calc:hover{background:var(--accent);color:#020733;}
+  button.calc:disabled{opacity:.5;cursor:not-allowed;}
+  button.calc.small{font-size:13px;}
+  button.calc.secondary{background:var(--header);}
+  button.calc.secondary:hover{background:var(--accent);color:#020733;}
+  button.calc.danger{background:#b32424;}
+  .result{margin-top:14px;padding:14px;border-radius:10px;background:#F3F4F9;border:1px solid #dfe1ee;display:none;}
   .result.show{display:block;}
   .result .big{font-size:22px;font-weight:800;color:var(--header);margin-bottom:4px;}
   .result .sub{font-size:12.5px;color:#5a5f78;}
-  .error{
-    margin-top:10px;padding:10px 12px;border-radius:8px;background:#fdf6e3;color:var(--alert);
-    font-size:12.5px;font-weight:600;display:none;
-  }
+  .error{margin-top:10px;padding:10px 12px;border-radius:8px;background:#fff4c2;border-left:4px solid #ffcb00;color:var(--alert);font-size:12.5px;font-weight:600;display:none;}
   .error.show{display:block;}
-  footer{text-align:center;font-size:11px;color:#8b8fa3;margin-top:24px;}
+  .save-box{margin-top:14px;display:none;}
+  .save-box.show{display:block;}
+  .save-question{font-size:13px;font-weight:600;margin-bottom:8px;}
+  .save-btns{display:flex;gap:8px;margin-bottom:6px;}
+  .btn-mini{padding:0 16px;border-radius:7px;border:1.5px solid #dfe1ee;background:#fff;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--header);}
+  .btn-mini.yes{background:var(--header);color:#fff;border-color:var(--header);}
+  .save-confirm{margin-top:10px;padding:10px 12px;border-radius:8px;background:#e9f7ec;color:#1c6b34;font-size:12.5px;font-weight:600;display:none;}
+  .save-confirm.show{display:block;}
+  .mini-block{margin-top:14px;padding-top:14px;border-top:1px dashed #dfe1ee;display:none;}
+  .fenix-form{margin-top:12px;}
+  .form-btns{display:flex;gap:8px;margin-top:8px;}
+  details{border:1px solid #dfe1ee;border-radius:10px;margin-bottom:10px;background:#fff;}
+  details>summary{list-style:none;cursor:pointer;padding:0 14px;min-height:44px;display:flex;align-items:center;font-size:13.5px;font-weight:700;color:var(--header);}
+  details>summary::-webkit-details-marker{display:none;}
+  details>summary::after{content:'+';margin-left:auto;font-size:18px;}
+  details[open]>summary::after{content:'−';}
+  details>.det-body{padding:4px 14px 14px;}
+  .adv{background:#fbfbfe;}
+  /* Início */
+  .stat-row{display:flex;gap:8px;margin-bottom:14px;}
+  .stat{flex:1;background:#fff;border:1px solid #dfe1ee;border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(4,18,115,.05);}
+  .stat b{display:block;font-size:22px;color:var(--header);}
+  .stat span{font-size:11.5px;color:#5a5f78;font-weight:600;}
+  .ev-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef0f8;}
+  .ev-row:last-child{border-bottom:none;}
+  .ev-name{font-size:14px;font-weight:700;color:var(--header);}
+  .ev-sub{font-size:12px;color:#5a5f78;margin-top:2px;}
+  .empty-state{text-align:center;padding:22px 10px;color:#8b8fa3;font-size:13px;}
+  /* Registros */
+  .filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .chip{padding:0 14px;border-radius:22px;border:1.5px solid #dfe1ee;background:#fff;font-size:12px;font-weight:600;color:var(--header);cursor:pointer;}
+  .chip.active{background:var(--header);color:#fff;border-color:var(--header);}
+  .janela-tag{display:none;align-items:center;justify-content:space-between;gap:8px;background:#eef0fa;border-radius:8px;padding:6px 12px;margin-bottom:10px;font-size:12px;color:var(--header);font-weight:600;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;}
+  .reg-card{background:#fff;border-radius:12px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px rgba(4,18,115,.06);border-left:5px solid #cfd2e6;}
+  .reg-card.b10{border-left-color:#e0c341;} .reg-card.b5{border-left-color:#e08a2b;} .reg-card.b3{border-left-color:#e0522b;} .reg-card.b1{border-left-color:#d92b2b;}
+  .reg-card.b0{border-left-color:var(--gold);background:linear-gradient(90deg,#fff8e6,#fff);}
+  .reg-card.done{border-left-color:#b8bacb;opacity:.7;}
+  .reg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .reg-name{font-size:14.5px;font-weight:700;color:var(--header);word-break:break-word;}
+  .reg-sub{font-size:12px;color:#5a5f78;margin-top:2px;}
+  .extra-line{font-size:11.5px;color:#5a5f78;margin-top:3px;}
+  .nota{font-size:12px;color:#5a5f78;margin-top:6px;font-style:italic;word-break:break-word;}
+  .cat-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:20px;background:#eef0fa;color:var(--blue);margin-top:6px;margin-right:4px;}
+  .tag-aviso{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:20px;background:#fdf3d2;color:#a8860a;margin-top:6px;}
+  .reg-badge{font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:20px;white-space:nowrap;}
+  .reg-badge.n{background:#eef0fa;color:#5a5f78;} .reg-badge.b10{background:#fdf3d2;color:#a8860a;} .reg-badge.b5{background:#fbe4cc;color:#c46512;}
+  .reg-badge.b3{background:#fbd7cc;color:#c43e12;} .reg-badge.b1{background:#fbcccc;color:#c41212;}
+  .reg-badge.b0{background:var(--gold);color:#020733;animation:pulse 1.4s infinite;} .reg-badge.done{background:#eee;color:#999;}
+  @keyframes pulse{0%{opacity:1;}50%{opacity:.55;}100%{opacity:1;}}
+  .reg-actions{display:flex;gap:4px 14px;margin-top:8px;flex-wrap:wrap;}
+  .reg-action{background:none;border:none;font-size:12px;font-weight:600;cursor:pointer;padding:0 2px;}
+  .reg-action.edit{color:var(--blue);} .reg-action.alt{color:var(--alert);} .reg-action.del{color:#b32424;}
+  .cx{margin-top:10px;padding:10px;border-radius:9px;background:#f6f7fc;}
+  .cx-top{font-size:12.5px;font-weight:700;color:var(--header);}
+  .cx-bar{height:8px;background:#dfe1ee;border-radius:5px;margin:7px 0;overflow:hidden;}
+  .cx-fill{height:100%;background:var(--gold);}
+  .cx-sub{font-size:11.5px;color:#5a5f78;}
+  .cx-upd{display:flex;gap:8px;margin-top:8px;}
+  .cx-upd input{flex:1;}
+  /* Sobre */
+  .manual h4{font-size:13.5px;color:var(--header);margin:14px 0 6px;}
+  .manual p,.manual li{font-size:12.5px;color:#2b2f4d;line-height:1.5;margin-bottom:5px;}
+  .manual ul{padding-left:18px;}
+  .cl-v{font-size:13px;font-weight:700;color:var(--header);margin-top:10px;}
+  .cl-d{font-size:11.5px;color:#8b8fa3;margin-bottom:4px;}
+  .cl-list{padding-left:18px;font-size:12.5px;line-height:1.5;}
+  .share-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .share-row a{display:inline-flex;align-items:center;text-decoration:none;}
+  /* modal e aviso */
+  .modal-back{position:fixed;inset:0;background:rgba(2,7,51,.55);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow-y:auto;z-index:50;}
+  .modal{background:#fff;border-radius:14px;padding:20px 18px;width:100%;max-width:520px;box-shadow:0 8px 30px rgba(0,0,0,.3);}
+  .modal h3{font-size:16px;color:var(--header);margin-bottom:8px;}
+  .modal p{font-size:13px;color:#2b2f4d;margin-bottom:10px;}
+  #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#020733;color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;display:none;align-items:center;gap:12px;z-index:60;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.3);}
+  #toast.show{display:flex;}
+  .toast-btn{background:#ffcb00;color:#020733;border:none;border-radius:7px;font-weight:700;padding:0 12px;cursor:pointer;min-height:36px;}
+  footer{background:var(--grad);color:#fff;text-align:center;font-size:11.5px;padding:18px 10px 26px;line-height:1.6;}
+  footer a{color:#fff;text-decoration:underline;font-weight:600;}
+
+  /* splash de abertura */
+  #splash{position:fixed;inset:0;background:#041273;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:200;transition:opacity .25s;}
+  #splash.hide{opacity:0;pointer-events:none;}
+  .sp-logo{width:84px;height:84px;border-radius:20px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;box-shadow:0 6px 24px rgba(0,0,0,.35);overflow:hidden;}
+  .sp-logo img{width:100%;height:100%;}
+  .sp-name{font-size:19px;font-weight:700;margin-top:8px;}
+  .sp-co{font-size:12px;opacity:.8;}
+  .sp-bar{width:140px;height:4px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden;margin-top:14px;}
+  .sp-bar i{display:block;width:40%;height:100%;background:#ffcb00;border-radius:3px;animation:vai 1.1s ease-in-out infinite alternate;}
+  @keyframes vai{from{transform:translateX(0);}to{transform:translateX(150%);}}
+  /* avatar e menu da conta */
+  .menu-wrap{position:relative;}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#020733;font-weight:800;font-size:14px;border:2px solid rgba(255,255,255,.75);cursor:pointer;padding:0;}
+  .avatar-menu{display:none;position:absolute;right:0;top:52px;width:250px;max-width:calc(100vw - 24px);background:#fff;color:var(--text);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:12px;z-index:70;}
+  .avatar-menu.open{display:block;}
+  .am-name{font-size:14px;font-weight:700;color:var(--header);}
+  .am-mail{font-size:11.5px;color:#5a5f78;margin-bottom:8px;word-break:break-all;}
+  .am-item{display:flex;align-items:center;width:100%;text-align:left;background:none;border:none;border-top:1px solid #eef0f8;padding:0 6px;font-size:13.5px;font-weight:600;color:var(--header);cursor:pointer;}
+  .am-item.on{color:#1c6b34;}
+  .am-item.danger{color:#b32424;}
+  .danger-zone{border:1px solid #f0c9c9;background:#fff7f7;}
+  @media (max-width:700px){
+    .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--grad);box-shadow:0 -2px 10px rgba(0,0,0,.2);gap:2px;}
+    .tab{background:transparent;border:none;color:#fff;border-radius:10px;}
+    .tab.active{background:rgba(255,255,255,.2);color:#fff;}
+    .tab[data-tab="novo"]{background:var(--accent);color:#020733;border-radius:50%;flex:0 0 58px;width:58px;height:58px;min-height:58px;margin:-24px 8px 0;box-shadow:0 3px 10px rgba(0,0,0,.35);}
+    .tab[data-tab="novo"] span{display:none;}
+    .tab[data-tab="novo"] svg{width:28px;height:28px;stroke-width:2.4;}
+    .tab[data-tab="novo"].active{outline:3px solid #fff;}
+    .tab .count{top:2px;right:4px;}
+    main{padding-bottom:96px;}
+    footer{padding-bottom:96px;}
+    #toast{bottom:92px;}
+  }
+  @media (max-width:480px){ #conn-txt{display:none;} }
+  @media (prefers-reduced-motion:reduce){ .sp-bar i,.reg-badge.b0{animation:none;} #splash{transition:none;} }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-logo" id="sp-logo">F</div><div class="sp-name">Fênix Datas e Lembretes</div><div class="sp-co">Fênix Soluções Tecnológicas</div><div class="sp-bar"><i></i></div></div>
 
 <header>
-  <div class="logo">F</div>
-  <div>
-    <h1>Calculadora de Idade</h1>
-    <p>Fênix Soluções Tecnológicas</p>
+  <div class="brand">
+    <div class="logo">F</div>
+    <div>
+      <h1>Fênix Datas e Lembretes</h1>
+      <p id="hdr-ver"></p>
+    </div>
+  </div>
+  <div class="header-actions" id="header-actions">
+    <span class="conn on" id="conn" title="Conexão"><span class="dot"></span><span id="conn-txt">Online</span></span>
+    <div class="menu-wrap">
+      <button class="avatar" id="avatar-btn" data-act="menuAvatar" aria-haspopup="true" aria-expanded="false" aria-label="Menu da conta"><span id="avatar-ini">?</span></button>
+      <div class="avatar-menu" id="avatar-menu" role="menu">
+        <div class="am-name" id="am-name"></div>
+        <div class="am-mail" id="user-email"></div>
+        <button class="am-item" id="notif-btn" data-act="ativarNotificacoes" role="menuitem">🔔 Ativar avisos</button>
+        <button class="am-item" data-act="ajuda" role="menuitem">❓ Ajuda (manual)</button>
+        <button class="am-item danger" data-act="logout" role="menuitem">Sair</button>
+      </div>
+    </div>
   </div>
 </header>
 
-<main>
-  <div class="tabs">
-    <div class="tab active" data-tab="1">Nasc. completo → Idade</div>
-    <div class="tab" data-tab="2">Dia/mês + idade → Ano</div>
-    <div class="tab" data-tab="3">Idade em data futura</div>
-    <div class="tab" data-tab="4">Quando terei X anos</div>
+<!-- AUTENTICAÇÃO -->
+<div id="auth-screen">
+  <div class="estado" id="auth-loading">Conectando...</div>
+  <div class="auth-card" id="auth-card" style="display:none">
+    <h2>Acesse sua conta</h2>
+    <div class="desc">Seus registros ficam salvos na nuvem e sincronizados em qualquer aparelho.</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="auth-tab-login" data-act="authTab" data-which="login">Entrar</button>
+      <button class="auth-tab" id="auth-tab-cadastro" data-act="authTab" data-which="cadastro">Criar conta</button>
+    </div>
+    <div id="auth-form-login">
+      <div class="field"><label for="login-email">E-mail</label><input type="email" id="login-email" autocomplete="username" placeholder="seuemail@exemplo.com"></div>
+      <div class="field"><label for="login-senha">Senha</label><input type="password" id="login-senha" autocomplete="current-password" placeholder="Sua senha"></div>
+      <div class="auth-error" id="login-error"></div>
+      <div class="auth-ok" id="login-ok"></div>
+      <button class="calc" data-act="login">Entrar</button>
+      <button class="link-btn" data-act="resetSenha">Esqueci minha senha</button>
+    </div>
+    <div id="auth-form-cadastro" style="display:none">
+      <div class="field"><label for="cad-email">E-mail</label><input type="email" id="cad-email" autocomplete="username" placeholder="seuemail@exemplo.com"></div>
+      <div class="field"><label for="cad-senha">Senha</label><input type="password" id="cad-senha" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+      <div class="field"><label for="cad-senha2">Confirmar senha</label><input type="password" id="cad-senha2" autocomplete="new-password" placeholder="Repita a senha"></div>
+      <div class="auth-error" id="cad-error"></div>
+      <button class="calc secondary" data-act="cadastro">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<main id="app-screen" style="display:none">
+  <div class="banner" id="verify-banner">
+    <span>Confirme seu e-mail: enviamos um link de confirmação para a sua caixa de entrada.</span>
+    <span class="b-btns"><button class="btn-mini" data-act="reenviarVerificacao">Reenviar</button><button class="btn-mini yes" data-act="jaConfirmei">Já confirmei</button></span>
   </div>
 
-  <!-- MODO 1 -->
-  <div class="card" id="panel-1">
-    <h2>Data de nascimento completa</h2>
-    <div class="desc">Informe dia/mês/ano e eu calculo sua idade atual exata.</div>
-    <div class="row">
-      <div class="field"><label>Dia</label><input type="number" id="m1-dia" placeholder="04" min="1" max="31"></div>
-      <div class="field"><label>Mês</label><input type="number" id="m1-mes" placeholder="12" min="1" max="12"></div>
-      <div class="field"><label>Ano</label><input type="number" id="m1-ano" placeholder="1973" min="1900" max="2026"></div>
-    </div>
-    <button class="calc" onclick="calc1()">Calcular idade</button>
-    <div class="error" id="err-1"></div>
-    <div class="result" id="res-1"></div>
+  <div class="tabs" id="main-tabs">
+    <button class="tab active" data-act="tab" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Início</span></button>
+    <button class="tab" data-act="tab" data-tab="calc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg><span>Calcular</span></button>
+    <button class="tab" data-act="tab" data-tab="novo" aria-label="Novo registro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo</span></button>
+    <button class="tab" data-act="tab" data-tab="registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Registros</span><span class="count" id="reg-count"></span></button>
+    <button class="tab" data-act="tab" data-tab="sobre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><span>Sobre</span></button>
   </div>
 
-  <!-- MODO 2 -->
-  <div class="card" id="panel-2" style="display:none">
-    <h2>Dia/mês + idade atual</h2>
-    <div class="desc">Informe dia/mês de nascimento e sua idade atual — eu calculo o ano de nascimento.</div>
-    <div class="row">
-      <div class="field"><label>Dia</label><input type="number" id="m2-dia" placeholder="04" min="1" max="31"></div>
-      <div class="field"><label>Mês</label><input type="number" id="m2-mes" placeholder="12" min="1" max="12"></div>
-    </div>
-    <div class="field"><label>Idade atual</label><input type="number" id="m2-idade" placeholder="50" min="0" max="130"></div>
-    <button class="calc" onclick="calc2()">Calcular ano de nascimento</button>
-    <div class="error" id="err-2"></div>
-    <div class="result" id="res-2"></div>
-  </div>
+  <!-- INÍCIO -->
+  <section id="panel-inicio">
+    <div class="stat-row" id="inicio-stats"></div>
+    <div class="card"><h2>🎉 Hoje</h2><div id="inicio-hoje"></div></div>
+    <div class="card"><h2>Próximos 30 dias</h2><div id="inicio-prox"></div></div>
+  </section>
 
-  <!-- MODO 3 -->
-  <div class="card" id="panel-3" style="display:none">
-    <h2>Idade em uma data futura</h2>
-    <div class="desc">Informe sua data de nascimento e uma data final — eu calculo quantos anos você terá nessa data.</div>
-    <div class="row">
-      <div class="field"><label>Dia nasc.</label><input type="number" id="m3-dia" placeholder="04" min="1" max="31"></div>
-      <div class="field"><label>Mês nasc.</label><input type="number" id="m3-mes" placeholder="12" min="1" max="12"></div>
-      <div class="field"><label>Ano nasc.</label><input type="number" id="m3-ano" placeholder="1973" min="1900" max="2026"></div>
+  <!-- CALCULADORAS -->
+  <section id="panel-calc" style="display:none">
+    <div class="subtabs" id="subtabs">
+      <button class="subtab active" data-act="calcTab" data-n="1">Nasc. → Idade</button>
+      <button class="subtab" data-act="calcTab" data-n="2">Dia/mês + idade → Ano</button>
+      <button class="subtab" data-act="calcTab" data-n="3">Idade em data futura</button>
+      <button class="subtab" data-act="calcTab" data-n="4">Quando terei X anos</button>
     </div>
-    <div class="row">
-      <div class="field"><label>Dia final</label><input type="number" id="m3-dia2" placeholder="04" min="1" max="31"></div>
-      <div class="field"><label>Mês final</label><input type="number" id="m3-mes2" placeholder="12" min="1" max="12"></div>
-      <div class="field"><label>Ano final</label><input type="number" id="m3-ano2" placeholder="2026" min="1900" max="2200"></div>
-    </div>
-    <button class="calc" onclick="calc3()">Calcular idade na data</button>
-    <div class="error" id="err-3"></div>
-    <div class="result" id="res-3"></div>
-  </div>
 
-  <!-- MODO 4 -->
-  <div class="card" id="panel-4" style="display:none">
-    <h2>Quando terei X anos</h2>
-    <div class="desc">Informe sua data de nascimento e a idade desejada — eu digo em que dia/mês/ano isso ocorrerá.</div>
-    <div class="row">
-      <div class="field"><label>Dia nasc.</label><input type="number" id="m4-dia" placeholder="04" min="1" max="31"></div>
-      <div class="field"><label>Mês nasc.</label><input type="number" id="m4-mes" placeholder="12" min="1" max="12"></div>
-      <div class="field"><label>Ano nasc.</label><input type="number" id="m4-ano" placeholder="1973" min="1900" max="2026"></div>
+    <div class="card" id="calc-1">
+      <h2>Data de nascimento completa</h2>
+      <div class="desc">Informe dia/mês/ano (ex.: 01/12/1973) e eu calculo a idade atual.</div>
+      <div class="field"><label for="c1-data">Data de nascimento</label><input id="c1-data" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/1973"></div>
+      <button class="calc" data-act="calc1">Calcular idade</button>
+      <div class="error" id="c1-err"></div>
+      <div class="result" id="c1-res"></div>
+      <div class="save-box" id="c1-save">
+        <div class="save-question">Deseja registrar para acompanhar o próximo aniversário?</div>
+        <div class="save-btns"><button class="btn-mini yes" data-act="saveYes" data-n="c1">Sim</button><button class="btn-mini" data-act="saveNo" data-n="c1">Não</button></div>
+        <div id="c1-form"></div>
+        <div class="save-confirm" id="c1-conf"></div>
+      </div>
     </div>
-    <div class="field"><label>Idade desejada</label><input type="number" id="m4-idade" placeholder="60" min="0" max="150"></div>
-    <button class="calc" onclick="calc4()">Calcular data</button>
-    <div class="error" id="err-4"></div>
-    <div class="result" id="res-4"></div>
-  </div>
 
-  <footer>Fênix Soluções Tecnológicas • Aracaju/SE</footer>
+    <div class="card" id="calc-2" style="display:none">
+      <h2>Dia/mês + idade atual</h2>
+      <div class="desc">Informe dia/mês de nascimento e a idade atual — eu calculo o ano de nascimento.</div>
+      <div class="row">
+        <div class="field"><label for="c2-diames">Dia/mês</label><input id="c2-diames" inputmode="numeric" data-mask="diames" maxlength="5" placeholder="19/10"></div>
+        <div class="field"><label for="c2-idade">Idade atual</label><input id="c2-idade" type="number" inputmode="numeric" min="0" max="130" placeholder="8"></div>
+      </div>
+      <button class="calc" data-act="calc2">Calcular ano de nascimento</button>
+      <div class="error" id="c2-err"></div>
+      <div class="result" id="c2-res"></div>
+      <div class="mini-block" id="c2-futuro-box">
+        <div class="desc">Quer saber quando essa pessoa fará uma idade específica?</div>
+        <div class="field"><label for="c2-idade-alvo">Idade desejada</label><input id="c2-idade-alvo" type="number" inputmode="numeric" min="0" max="200" placeholder="15"></div>
+        <button class="calc secondary small" data-act="calc2Futuro">Calcular data futura</button>
+        <div class="error" id="c2-futuro-err"></div>
+        <div class="result" id="c2-futuro-res"></div>
+      </div>
+      <div class="save-box" id="c2-save">
+        <div class="save-question">Deseja registrar esta pessoa?</div>
+        <div class="save-btns"><button class="btn-mini yes" data-act="saveYes" data-n="c2">Sim</button><button class="btn-mini" data-act="saveNo" data-n="c2">Não</button></div>
+        <div id="c2-form"></div>
+        <div class="save-confirm" id="c2-conf"></div>
+      </div>
+    </div>
+
+    <div class="card" id="calc-3" style="display:none">
+      <h2>Idade em uma data futura</h2>
+      <div class="desc">Informe a data de nascimento e uma data final — eu calculo quantos anos completos terá nessa data.</div>
+      <div class="row">
+        <div class="field"><label for="c3-nasc">Nascimento</label><input id="c3-nasc" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/1973"></div>
+        <div class="field"><label for="c3-final">Data final</label><input id="c3-final" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/2030"></div>
+      </div>
+      <button class="calc" data-act="calc3">Calcular idade na data</button>
+      <div class="error" id="c3-err"></div>
+      <div class="result" id="c3-res"></div>
+    </div>
+
+    <div class="card" id="calc-4" style="display:none">
+      <h2>Quando terei X anos</h2>
+      <div class="desc">Informe a data de nascimento e a idade desejada — eu digo em que dia/mês/ano isso acontece.</div>
+      <div class="row">
+        <div class="field"><label for="c4-nasc">Nascimento</label><input id="c4-nasc" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/1973"></div>
+        <div class="field"><label for="c4-idade">Idade desejada</label><input id="c4-idade" type="number" inputmode="numeric" min="0" max="200" placeholder="60"></div>
+      </div>
+      <button class="calc" data-act="calc4">Calcular data</button>
+      <div class="error" id="c4-err"></div>
+      <div class="result" id="c4-res"></div>
+      <div class="save-box" id="c4-save">
+        <div class="save-question">Deseja registrar esse marco?</div>
+        <div class="save-btns"><button class="btn-mini yes" data-act="saveYes" data-n="c4">Sim</button><button class="btn-mini" data-act="saveNo" data-n="c4">Não</button></div>
+        <div id="c4-form"></div>
+        <div class="save-confirm" id="c4-conf"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOVO -->
+  <section id="panel-novo" style="display:none">
+    <div class="card">
+      <h2>Novo registro</h2>
+      <div class="desc">Cadastre pessoas, empresas, casamentos, eventos e vencimentos com avisos e caixinha.</div>
+      <div id="novo-form"></div>
+      <div class="save-confirm" id="novo-conf"></div>
+    </div>
+  </section>
+
+  <!-- REGISTROS -->
+  <section id="panel-registros" style="display:none">
+    <div class="card">
+      <h2>Registros</h2>
+      <div class="desc">Contagem regressiva de aniversários, marcos, vencimentos e eventos.</div>
+      <div class="filter-chips" id="filter-chips">
+        <button class="chip active" data-act="setFiltro" data-cat="Todos">Todos</button>
+        <button class="chip" data-act="setFiltro" data-cat="Família">Família</button>
+        <button class="chip" data-act="setFiltro" data-cat="Amigos">Amigos</button>
+        <button class="chip" data-act="setFiltro" data-cat="Empresa">Empresa</button>
+        <button class="chip" data-act="setFiltro" data-cat="Outros">Outros</button>
+        <button class="chip" data-act="setFiltro" data-cat="Concluídos">Concluídos</button>
+      </div>
+      <div class="janela-tag" id="janela-tag"><span id="janela-txt"></span><button class="btn-mini" data-act="limparJanela">Limpar</button></div>
+      <div class="field"><input id="busca" type="search" placeholder="Buscar por nome ou relação" aria-label="Buscar"></div>
+      <div id="reg-list"></div>
+      <div class="toolbar"><button class="btn-mini" data-act="exportarICSTodos">📅 Exportar agenda de todos (.ics)</button></div>
+    </div>
+  </section>
+
+  <!-- SOBRE -->
+  <section id="panel-sobre" style="display:none"></section>
 </main>
 
-<script>
-var tabs = document.querySelectorAll('.tab');
-for (var i=0;i<tabs.length;i++){
-  tabs[i].addEventListener('click', function(){
-    var id = this.getAttribute('data-tab');
-    for (var j=0;j<tabs.length;j++){ tabs[j].classList.remove('active'); }
-    this.classList.add('active');
-    for (var k=1;k<=4;k++){ document.getElementById('panel-'+k).style.display = (k==id)?'block':'none'; }
+<input type="file" id="import-file" accept=".json,application/json" style="display:none">
+<div class="modal-back" id="modal-root"><div class="modal" role="dialog" aria-modal="true" id="modal-body"></div></div>
+<div id="toast" role="status"></div>
+<footer id="rodape"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, sendEmailVerification, deleteUser, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== NÚCLEO PURO — sem DOM e sem Firebase (usado no app e na Cloud Function) ===== */
+var DEFAULT_AVISOS = [10,5,3,1,0];
+var CATEGORIAS = ['Família','Amigos','Empresa','Outros'];
+var BODAS = {1:'Papel',2:'Algodão',3:'Couro',5:'Madeira',10:'Estanho',15:'Cristal',20:'Porcelana',25:'Prata',30:'Pérola',35:'Coral',40:'Rubi',45:'Safira',50:'Ouro',55:'Esmeralda',60:'Diamante'};
+
+/* ---------- datas ---------- */
+function pad2(n){ return String(n).padStart(2,'0'); }
+function fmt(d,m,y){ return pad2(d)+'/'+pad2(m)+'/'+y; }
+function fmtDate(dt){ return fmt(dt.getDate(), dt.getMonth()+1, dt.getFullYear()); }
+function bissexto(y){ return (y%4===0 && y%100!==0) || y%400===0; }
+function diasNoMes(m,y){ return new Date(y,m,0).getDate(); }
+function hojeZero(){ var h=new Date(); return new Date(h.getFullYear(),h.getMonth(),h.getDate()); }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function isValidDate(d,m,y){
+  d=+d; m=+m; y=+y;
+  if(!d||!m||!y||m<1||m>12||d<1) return false;
+  var dt=new Date(y,m-1,d);
+  return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d;
+}
+/* Regra do 29/02: em ano não bissexto a data cai em 28/02 */
+function ocorrencia(dia,mes,ano){
+  if(mes===2 && dia===29 && !bissexto(ano)) dia=28;
+  return new Date(ano,mes-1,dia);
+}
+function proximaAnual(dia,mes,ref){
+  ref=ref||hojeZero();
+  var c=ocorrencia(dia,mes,ref.getFullYear());
+  if(c<ref) c=ocorrencia(dia,mes,ref.getFullYear()+1);
+  return c;
+}
+function proximaMensal(dia,ref){
+  ref=ref||hojeZero();
+  var y=ref.getFullYear(), m=ref.getMonth()+1;
+  var c=new Date(y,m-1,Math.min(dia,diasNoMes(m,y)));
+  if(c<ref){ m++; if(m>12){ m=1; y++; } c=new Date(y,m-1,Math.min(dia,diasNoMes(m,y))); }
+  return c;
+}
+function idadeNaData(n,dt){
+  var y=dt.getFullYear()-n.y;
+  if(dt<ocorrencia(n.d,n.m,dt.getFullYear())) y--;
+  return y;
+}
+
+/* ---------- máscaras e leitura de campos ---------- */
+function onlyDigits(s){ return String(s==null?'':s).replace(/\D/g,''); }
+function maskDate(s){
+  var d=onlyDigits(s).slice(0,8), out=d.slice(0,2);
+  if(d.length>2) out+='/'+d.slice(2,4);
+  if(d.length>4) out+='/'+d.slice(4);
+  return out;
+}
+function maskDiaMes(s){
+  var d=onlyDigits(s).slice(0,4), out=d.slice(0,2);
+  if(d.length>2) out+='/'+d.slice(2,4);
+  return out;
+}
+function maskPhone(s){
+  var d=onlyDigits(s).slice(0,11), n=d.length;
+  if(n===0) return '';
+  if(n<=2) return '('+d;
+  if(n<=6) return '('+d.slice(0,2)+') '+d.slice(2);
+  if(n<=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+  return '('+d.slice(0,2)+') '+d.slice(2,3)+' '+d.slice(3,7)+'-'+d.slice(7);
+}
+/* Máscara de moeda do Livro (v4.0): 1→1, 10→1,0, 100→1,00, 1000→10,00 ... 01→0,1  010→0,10 */
+function maskMoney(s){
+  var d=onlyDigits(s), out;
+  if(!d) return '';
+  if(d.charAt(0)==='0'){
+    if(d.length===1) return 'R$ 0';
+    d=d.slice(0,3); out='0,'+d.slice(1);
+  } else {
+    var n=d.length;
+    if(n===1) out=d;
+    else if(n===2) out=d.charAt(0)+','+d.charAt(1);
+    else out=d.slice(0,n-2).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d.slice(n-2);
+  }
+  return 'R$ '+out;
+}
+function parseMoney(s){
+  var t=String(s==null?'':s).replace(/[^\d,]/g,'').replace(',','.');
+  var v=parseFloat(t);
+  return isNaN(v)?0:v;
+}
+function formatBRL(v){
+  v=Math.round((+v||0)*100)/100;
+  var neg=v<0; v=Math.abs(v);
+  var p=v.toFixed(2).split('.');
+  return (neg?'-':'')+'R$ '+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1];
+}
+/* Padrão Fênix de data: dd/mm/aaaa com ano de 4 dígitos (ex.: 01/12/1973) */
+function parseDataBR(s){
+  var m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(!m) return null;
+  var d=+m[1], mo=+m[2], y=+m[3];
+  if(!isValidDate(d,mo,y)) return null;
+  return {d:d,m:mo,y:y};
+}
+function parseDiaMes(s){
+  var m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  if(!m) return null;
+  var d=+m[1], mo=+m[2];
+  if(!isValidDate(d,mo,2024)) return null;
+  return {d:d,m:mo};
+}
+function parseIntList(str,min,max,maxCount){
+  var t=String(str||'').trim();
+  if(!t) return [];
+  var parts=t.split(/[\s,;]+/), out=[];
+  for(var i=0;i<parts.length;i++){
+    var p=parts[i];
+    if(!p) continue;
+    if(!/^\d+$/.test(p)) return null;
+    var n=parseInt(p,10);
+    if(n<min||n>max) return null;
+    if(out.indexOf(n)<0) out.push(n);
+  }
+  if(out.length>maxCount) return null;
+  return out;
+}
+
+/* ---------- eventos de um registro ---------- */
+function textoAniv(ent,n,dt,marco){
+  var d=fmtDate(dt), pre=marco?'🎯 ':'';
+  if(ent==='empresa') return pre+'Completa '+n+' anos de fundação em '+d;
+  if(ent==='casamento'){ var b=BODAS[n]; return pre+'Bodas de '+n+' anos'+(b?' ('+b+')':'')+' em '+d; }
+  return pre+'Fará '+n+' anos em '+d;
+}
+function mkAniv(ent,n,dt,kind,marco,ref){
+  return {kind:kind, idade:n, data:dt, dias:daysBetween(ref,dt), texto:textoAniv(ent,n,dt,marco), concluido:false};
+}
+function eventosDoRegistro(r,ref){
+  ref=ref||hojeZero();
+  var ev=[], dt, dias, base;
+  if(r.tipo==='aniversario'){
+    var ent=r.entidade||'pessoa', marcos=r.marcos||[];
+    var next=proximaAnual(r.dia,r.mes,ref), n=next.getFullYear()-r.ano;
+    if(n<1){ n=1; next=ocorrencia(r.dia,r.mes,r.ano+1); }
+    ev.push(mkAniv(ent,n,next,'principal',marcos.indexOf(n)>=0,ref));
+    marcos.forEach(function(a){
+      if(a===n) return;
+      var d2=ocorrencia(r.dia,r.mes,r.ano+a);
+      if(daysBetween(ref,d2)>=0) ev.push(mkAniv(ent,a,d2,'marco',true,ref));
+    });
+  } else if(r.tipo==='meta'){
+    dt=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo); dias=daysBetween(ref,dt);
+    ev.push({kind:'principal', idade:null, data:dt, dias:dias, concluido:dias<0,
+      texto:(dias<0?'Ocorreu':(r.idadeAlvo!=null&&r.idadeAlvo!==''?'Completará '+r.idadeAlvo+' anos':'Acontece'))+' em '+fmtDate(dt)});
+  } else if(r.tipo==='vencimento'){
+    var rec=r.recorrencia||'unica';
+    base=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo);
+    if(rec==='anual') dt=(base>=ref)?base:proximaAnual(r.diaAlvo,r.mesAlvo,ref);
+    else if(rec==='mensal') dt=(base>=ref)?base:proximaMensal(r.diaAlvo,ref);
+    else dt=base;
+    dias=daysBetween(ref,dt);
+    var suf=rec==='anual'?' • anual':(rec==='mensal'?' • mensal':'');
+    ev.push({kind:'principal', idade:null, data:dt, dias:dias, concluido:(rec==='unica'&&dias<0),
+      texto:(dias<0?'Venceu':'Vence')+' em '+fmtDate(dt)+suf});
+  }
+  ev.sort(function(a,b){ return a.dias-b.dias; });
+  return ev;
+}
+function relacaoDoRegistro(r){ return r.tipo==='aniversario' ? (r.parentesco||'') : (r.motivo||''); }
+function tituloRegistro(r){ var rel=relacaoDoRegistro(r); return r.nome+(rel?' • '+rel:''); }
+function infoRegistro(r,ref){
+  var ev=eventosDoRegistro(r,ref);
+  return {
+    eventos:ev, principal:ev[0], dias:ev[0].dias, concluido:!!ev[0].concluido,
+    titulo:tituloRegistro(r),
+    avisos:(r.avisos&&r.avisos.length)?r.avisos:DEFAULT_AVISOS
+  };
+}
+function eventosParaAvisar(r,ref){
+  var info=infoRegistro(r,ref), out=[];
+  info.eventos.forEach(function(e){ if(!e.concluido && info.avisos.indexOf(e.dias)>=0) out.push(e); });
+  return {info:info, eventos:out};
+}
+function nivelAlerta(dias,avisos,concluido){
+  if(concluido||dias<0) return 'done';
+  if(dias===0) return 'b0';
+  var max=Math.max.apply(null,avisos);
+  if(dias>max) return 'n';
+  if(dias<=1) return 'b1';
+  if(dias<=3) return 'b3';
+  if(dias<=5) return 'b5';
+  return 'b10';
+}
+function labelDias(dias){
+  if(dias===0) return '🎉 É HOJE!';
+  if(dias===1) return 'Falta 1 dia';
+  return 'Faltam '+dias+' dias';
+}
+function calcCaixinha(r,eventos){
+  var c=r.caixinha;
+  if(!c||!(c.valorAlvo>0)) return null;
+  var alvo=c.valorAlvo, g=c.guardado||0, falta=Math.max(0,alvo-g);
+  var evt=null;
+  if(c.marco!=null){ eventos.forEach(function(e){ if(e.idade===c.marco) evt=e; }); }
+  if(!evt) evt=eventos[0];
+  var dias=evt.dias, meses=dias>0?Math.max(1,Math.ceil(dias/30.4375)):0;
+  return {
+    alvo:alvo, guardado:g, falta:falta, pct:Math.min(100,Math.round(g/alvo*100)),
+    dias:dias, meses:meses, mensal:(falta>0&&meses>0)?falta/meses:0,
+    data:evt.data, encerrado:(dias<=0&&falta>0), completo:(falta===0)
+  };
+}
+
+/* ---------- formulário <-> registro ---------- */
+function recordToValues(r){
+  var aniv=r.tipo==='aniversario', cx=r.caixinha||{};
+  var dt=aniv?fmt(r.dia,r.mes,r.ano):fmt(r.diaAlvo,r.mesAlvo,r.anoAlvo);
+  return {
+    tipoUI:aniv?(r.entidade||'pessoa'):r.tipo,
+    nome:r.nome||'',
+    relacao:aniv?(r.parentesco||''):(r.motivo||''),
+    data:dt,
+    recorrencia:r.recorrencia||'unica',
+    marcos:(r.marcos||[]).join(', '),
+    idadeAlvo:(r.idadeAlvo!=null)?String(r.idadeAlvo):'',
+    avisos:((r.avisos&&r.avisos.length)?r.avisos:DEFAULT_AVISOS).join(', '),
+    categoria:r.categoria||'Outros',
+    telefone:maskPhone(r.telefone||''),
+    notas:r.notas||'',
+    cxAlvo:cx.valorAlvo>0?formatBRL(cx.valorAlvo):'',
+    cxGuardado:cx.guardado>0?formatBRL(cx.guardado):'',
+    cxMarco:cx.marco!=null?String(cx.marco):''
+  };
+}
+function valuesToObject(v){
+  var tipoUI=v.tipoUI;
+  var aniv=(tipoUI==='pessoa'||tipoUI==='empresa'||tipoUI==='casamento');
+  if(!aniv && tipoUI!=='meta' && tipoUI!=='vencimento') return {ok:false,msg:'Escolha o tipo do registro.'};
+  var nome=String(v.nome||'').trim();
+  if(!nome) return {ok:false,msg:'Informe o nome.'};
+  if(nome.length>120) return {ok:false,msg:'O nome pode ter no máximo 120 caracteres.'};
+  var rel=String(v.relacao||'').trim().slice(0,120);
+  var dt=parseDataBR(v.data);
+  if(!dt) return {ok:false,msg:'Data inválida. Use o formato dd/mm/aaaa, com o ano de 4 dígitos (ex.: 01/12/1973).'};
+  if(aniv){
+    if(dt.y<1800) return {ok:false,msg:'O ano precisa ser 1800 ou maior.'};
+    if(new Date(dt.y,dt.m-1,dt.d)>hojeZero()) return {ok:false,msg:'A data não pode estar no futuro.'};
+  } else if(dt.y<1900||dt.y>2200){
+    return {ok:false,msg:'O ano precisa estar entre 1900 e 2200.'};
+  }
+  var avisos=parseIntList(v.avisos,0,730,8);
+  if(avisos===null) return {ok:false,msg:'Avisos: use dias de 0 a 730 separados por vírgula (máximo 8).'};
+  if(!avisos.length) avisos=DEFAULT_AVISOS.slice();
+  avisos.sort(function(a,b){ return b-a; });
+  var cat=CATEGORIAS.indexOf(v.categoria)>=0?v.categoria:'Outros';
+  var notas=String(v.notas||'').trim().slice(0,300);
+  var obj={nome:nome, categoria:cat, avisos:avisos, esquema:2};
+  if(notas) obj.notas=notas;
+  if(aniv){
+    var marcos=parseIntList(v.marcos,1,200,12);
+    if(marcos===null) return {ok:false,msg:'Marcos: use idades de 1 a 200 separadas por vírgula (máximo 12).'};
+    marcos.sort(function(a,b){ return a-b; });
+    var tel=onlyDigits(v.telefone);
+    if(tel && (tel.length<10||tel.length>11)) return {ok:false,msg:'Telefone incompleto. Use DDD + número.'};
+    obj.tipo='aniversario'; obj.entidade=tipoUI;
+    obj.parentesco=rel||'Não informado';
+    obj.dia=dt.d; obj.mes=dt.m; obj.ano=dt.y; obj.marcos=marcos;
+    if(tel) obj.telefone=tel;
+  } else if(tipoUI==='meta'){
+    obj.tipo='meta'; obj.motivo=rel||'Não informado';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y;
+    var ia=String(v.idadeAlvo==null?'':v.idadeAlvo).trim();
+    if(ia!==''){
+      var n=parseInt(ia,10);
+      if(isNaN(n)||n<0||n>200) return {ok:false,msg:'Idade que completa: use um número de 0 a 200.'};
+      obj.idadeAlvo=n;
+    }
+  } else {
+    var rec=['unica','mensal','anual'].indexOf(v.recorrencia)>=0?v.recorrencia:'unica';
+    if(rec==='mensal' && dt.d>28) return {ok:false,msg:'Para repetir todo mês, use um dia de 1 a 28.'};
+    obj.tipo='vencimento'; obj.motivo=rel||'Não informado';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y; obj.recorrencia=rec;
+  }
+  var alvo=parseMoney(v.cxAlvo);
+  if(alvo>0){
+    var gu=parseMoney(v.cxGuardado);
+    var mc=parseInt(v.cxMarco,10);
+    obj.caixinha={valorAlvo:Math.round(alvo*100)/100, guardado:Math.round(gu*100)/100, marco:(isNaN(mc)?null:mc)};
+  }
+  return {ok:true,obj:obj};
+}
+function recordKey(r){
+  var aniv=r.tipo==='aniversario';
+  var dt=aniv?fmt(r.dia,r.mes,r.ano):fmt(r.diaAlvo,r.mesAlvo,r.anoAlvo);
+  return r.tipo+'|'+String(r.nome||'').trim().toLowerCase()+'|'+dt;
+}
+
+/* ---------- agenda (.ics) ---------- */
+function icsEscape(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function icsFold(line){
+  var out='', cur=0;
+  for(var ch of line){
+    var cp=ch.codePointAt(0), b=cp<0x80?1:(cp<0x800?2:(cp<0x10000?3:4));
+    if(cur+b>75){ out+='\r\n '; cur=1; }
+    out+=ch; cur+=b;
+  }
+  return out;
+}
+function icsData(dt){ return dt.getFullYear()+pad2(dt.getMonth()+1)+pad2(dt.getDate()); }
+function icsTrigger(n){ var h=n*24-9; return h>0?'-PT'+h+'H':'PT'+(-h)+'H'; }
+function icsStamp(d){ return d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'; }
+function veventsDoRegistro(r,stamp,ref){
+  var info=infoRegistro(r,ref), out=[], rid=r.id||('r'+Math.random().toString(36).slice(2));
+  info.eventos.forEach(function(e){
+    if(e.concluido) return;
+    var principal=(e.kind==='principal'), summary, rrule='';
+    if(r.tipo==='aniversario'){
+      var ent=r.entidade||'pessoa';
+      if(principal){
+        summary=(ent==='empresa'?'🏢 Aniversário da empresa ':(ent==='casamento'?'💍 Bodas de ':'🎂 Aniversário de '))+r.nome;
+        rrule=(r.dia===29&&r.mes===2)?'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1':'RRULE:FREQ=YEARLY';
+      } else {
+        summary='🎯 '+r.nome+' — '+e.idade+(ent==='casamento'?' anos de casamento':' anos');
+      }
+    } else if(r.tipo==='meta'){
+      summary='🎯 '+r.nome+' — '+(r.motivo||'');
+    } else {
+      summary='📌 '+r.nome+' — '+(r.motivo||'');
+      if(r.recorrencia==='anual') rrule=(r.diaAlvo===29&&r.mesAlvo===2)?'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1':'RRULE:FREQ=YEARLY';
+      else if(r.recorrencia==='mensal') rrule='RRULE:FREQ=MONTHLY';
+    }
+    var desc=e.texto+(r.notas?'\n'+r.notas:'')+'\nFênix Datas e Lembretes';
+    var L=['BEGIN:VEVENT',
+      'UID:'+rid+'-'+e.kind+(e.idade!=null?e.idade:'')+'@fenix-datas-e-lembretes',
+      'DTSTAMP:'+stamp,
+      'DTSTART;VALUE=DATE:'+icsData(e.data),
+      'DTEND;VALUE=DATE:'+icsData(new Date(e.data.getFullYear(),e.data.getMonth(),e.data.getDate()+1)),
+      'SUMMARY:'+icsEscape(summary),
+      'DESCRIPTION:'+icsEscape(desc)];
+    if(rrule) L.push(rrule);
+    info.avisos.forEach(function(n){
+      L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(summary+(n===0?' — hoje':' — em '+n+' dia(s)')),'TRIGGER:'+icsTrigger(n),'END:VALARM');
+    });
+    L.push('END:VEVENT');
+    out.push(L);
+  });
+  return out;
+}
+function buildICS(registros,ref){
+  var stamp=icsStamp(new Date());
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fenix Solucoes Tecnologicas//Datas e Lembretes//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Fênix Datas e Lembretes'];
+  registros.forEach(function(r){
+    veventsDoRegistro(r,stamp,ref).forEach(function(ev){ lines=lines.concat(ev); });
+  });
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n')+'\r\n';
+}
+
+/* ---------- backup ---------- */
+function csvCell(v){
+  var s=String(v==null?'':v);
+  if(/[";\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function buildCSV(regs){
+  var head=['tipo','nome','relacao_ou_motivo','data','recorrencia','marcos','avisos','categoria','telefone','notas','caixinha_alvo','caixinha_guardado'];
+  var rows=regs.map(function(r){
+    var v=recordToValues(r);
+    return [v.tipoUI,v.nome,v.relacao,v.data,v.recorrencia,v.marcos,v.avisos,v.categoria,v.telefone,v.notas,v.cxAlvo,v.cxGuardado];
+  });
+  return '\ufeff'+[head].concat(rows).map(function(row){ return row.map(csvCell).join(';'); }).join('\r\n');
+}
+function removerId(r){ var c={}; for(var k in r){ if(k!=='id') c[k]=r[k]; } return c; }
+
+
+/* ===== CONTEÚDO (manual e changelog) — compartilhado entre o app e a geração dos arquivos MD/PDF ===== */
+var CHANGELOG = [
+  { v:'1.7', criado:'25/12/2026', modificado:'25/12/2026', itens:[
+    'Dados no caminho padrão Fênix: dados_pessoais/{uid}/datas-lembretes, com os registros em registro__{id} e os aparelhos de aviso em dispositivo__{token}.',
+    'Registros e aparelhos criados da v1.4 à v1.6 (caminho users/...) são trazidos automaticamente para o caminho novo no primeiro acesso, sem perder nada.',
+    'Cloud Function e regras do Firestore atualizadas para o caminho novo.'
+  ]},
+  { v:'1.6', criado:'25/12/2026', modificado:'25/12/2026', itens:[
+    'Padrão de data dd/mm/aaaa com o ano de 4 dígitos em todo o app (ex.: 01/12/1973). Ano de 2 dígitos não é mais aceito.',
+    'Identidade visual oficial Fênix: degradê no topo e no rodapé, botões azuis com destaque amarelo, ícones lineares.',
+    'No celular, barra de navegação fixa embaixo com o botão Novo em destaque no centro.',
+    'Tela de abertura (splash) com a marca Fênix.',
+    'Avatar com as iniciais e menu da conta (Ativar avisos, Ajuda e Sair).',
+    'Excluir minha conta e meus dados (em Sobre), com confirmação por senha e pela palavra APAGAR.',
+    'Instalar no celular (PWA) e abertura sem internet; um único service worker cuida do cache e dos avisos.',
+    'Limite de 500 registros por conta, com aviso claro; a importação de backup respeita o limite.',
+    'Acessibilidade: foco visível, mensagens lidas por leitores de tela e foco preso dentro das janelas.'
+  ]},
+  { v:'1.5', criado:'24/12/2026', modificado:'24/12/2026', itens:[
+    'Início: tela com o que acontece hoje e nos próximos 30 dias, com indicadores clicáveis (hoje, 7 dias, 30 dias).',
+    'Novo registro: formulário único (pessoa, empresa, casamento, evento único, vencimento), usado também para editar.',
+    'Marcos: um mesmo cadastro guarda várias idades/anos (15, 18, 50, 80; 10º e 20º ano da empresa).',
+    'Vencimentos com repetição (única, mensal ou anual) e bodas de casamento com o nome da boda.',
+    'Avisos configuráveis por registro (ex.: 180, 90, 30, 7, 0 dias antes). O padrão continua 10, 5, 3, 1 e 0.',
+    'Agenda (.ics): exporta um registro ou todos, com alarmes nos dias de aviso, para o calendário do celular.',
+    'Avisos com o app fechado (push): pacote opcional com Cloud Function (veja o LEIAME).',
+    'Caixinha: valor-alvo, quanto já foi guardado e sugestão de quanto guardar por mês até a data.',
+    'Botão Parabéns pelo WhatsApp com mensagem pronta, telefone com máscara e notas/ideia de presente.',
+    'Backup: exportar JSON e CSV e importar JSON (sem duplicar registros).',
+    'Datas digitadas com máscara dd/mm/aaaa e aceitando ano de 2 dígitos (04/12/73). Anos fixos em 2026 removidos.',
+    'Regra do 29/02: em ano não bissexto, a data cai em 28/02.',
+    'Registros vencidos saem da lista principal e ficam no filtro Concluídos; exclusão pede a palavra APAGAR e permite Desfazer.',
+    'Recuperar senha e verificação de e-mail no login.',
+    'Correção de segurança: nomes com aspas ou símbolos quebravam o formulário de edição; agora o texto é protegido.',
+    'Indicador de conexão (online, sincronizando, offline), aviso ao sair com dados não salvos e áreas de toque de 44 px.',
+    'Sobre: manual (MD e PDF), changelog, backup, compartilhar (WhatsApp e e-mail).'
+  ]},
+  { v:'1.4', criado:'23/07/2026', modificado:'23/07/2026', itens:[
+    'Editar registros salvos.', 'Categorias (Família, Amigos, Empresa, Outros) com filtro na aba Registros.', 'Exportar cada registro em PDF.'
+  ]},
+  { v:'1.3', criado:'23/07/2026', modificado:'23/07/2026', itens:[
+    'Nome definitivo Fênix Datas e Lembretes.', 'Login por e-mail e senha e registros na nuvem (Firebase Auth + Firestore) com cache para uso offline.'
+  ]},
+  { v:'1.0 a 1.2', criado:'22/07/2026', modificado:'22/07/2026', itens:[
+    'Calculadora de idade com 4 modos (nascimento → idade; dia/mês + idade → ano; idade em data futura; quando terei X anos).',
+    'Registro de aniversários e metas com contagem regressiva e destaque em 10, 5, 3, 1 e 0 dias (armazenamento no aparelho).'
+  ]}
+];
+
+var MANUAL = [
+  { t:'1. Para que serve', l:[
+    'O Fênix Datas e Lembretes calcula idades e datas e guarda aniversários, marcos (15 anos, 80 anos, 10 anos da empresa), vencimentos e eventos, mostrando a contagem regressiva e avisando quando a data se aproxima.',
+    'Seus registros ficam na nuvem, na sua conta, e aparecem em qualquer aparelho em que você entrar.'
+  ]},
+  { t:'2. Entrar, criar conta e recuperar a senha', l:[
+    '- Entrar: informe e-mail e senha e toque em Entrar.',
+    '- Criar conta: informe e-mail, senha (mínimo 6 caracteres) e repita a senha. O app envia um e-mail de confirmação; use o link para confirmar. Você pode usar o app antes de confirmar, mas aparece um aviso no topo.',
+    '- Esqueci minha senha: digite o e-mail no campo e toque em Esqueci minha senha. Chega um e-mail com o link para criar outra senha.',
+    '- Sair: toque no círculo com as suas iniciais, no topo, e escolha Sair.'
+  ]},
+  { t:'3. Início', l:[
+    'Mostra o que acontece hoje e nos próximos 30 dias, em ordem de proximidade.',
+    '- Os três quadros (Hoje, 7 dias, 30 dias) são clicáveis: levam à lista de Registros já filtrada por aquele prazo.',
+    '- Registros concluídos (data já passada e que não se repete) não aparecem aqui.'
+  ]},
+  { t:'4. Calcular (calculadoras)', l:[
+    'As datas seguem o padrão dd/mm/aaaa, sempre com o ano de 4 dígitos (ex.: 01/12/1973). Digite só os números e as barras aparecem.',
+    '- Nascimento → idade: informe a data de nascimento. Resultado: idade de hoje e quanto falta para o próximo aniversário. Exemplo: 04/12/1973.',
+    '- Dia/mês + idade → ano: informe dia/mês (04/12) e a idade atual (50). Resultado: o ano de nascimento. Depois, se quiser, informe uma idade futura (60) e veja em que data ela acontece.',
+    '- Idade em data futura: informe o nascimento e uma data final (04/12/2030). Resultado: a idade completa nessa data.',
+    '- Quando terei X anos: informe o nascimento e a idade desejada (60). Resultado: o dia/mês/ano em que a idade será atingida.',
+    'Depois de calcular, o app pergunta se você quer registrar. Se tocar em Sim, abre o formulário já preenchido (veja o item 5).'
+  ]},
+  { t:'5. Novo registro e formulário', l:[
+    'O mesmo formulário é usado na aba Novo, nas calculadoras (aba Calcular) e em Editar.',
+    '- Tipo: Pessoa, Empresa, Casamento, Evento único ou Vencimento.',
+    '- Nome: quem ou o que é (máximo 120 caracteres). Exemplo: Maria.',
+    '- Relação (pessoas, empresa e casamento) ou Motivo (evento e vencimento). Exemplo: sobrinha; renovar a CNH.',
+    '- Data: nascimento (pessoa), fundação (empresa), casamento, data do evento ou do vencimento. Formato dd/mm/aaaa. Para pessoa, empresa e casamento a data não pode ser futura.',
+    '- Repetir (só vencimento): Única, Todo mês (dia de 1 a 28) ou Todo ano.',
+    '- Marcos (pessoa, empresa e casamento): idades ou anos que merecem destaque, separados por vírgula. Exemplo: 15, 18, 50. Cada marco vira uma data própria com contagem regressiva.',
+    '- Idade que completa (só evento único, opcional): texto de apoio, como 60.',
+    '- Categoria: Família, Amigos, Empresa ou Outros. Serve para filtrar.',
+    'Em Opções avançadas (fechadas por padrão):',
+    '- Avisar com quantos dias de antecedência: dias separados por vírgula, de 0 a 730, até 8 valores. Padrão: 10, 5, 3, 1, 0. Exemplo para festa de 15 anos: 180, 90, 30, 7, 0.',
+    '- Telefone (pessoa, empresa e casamento): DDD + número, com máscara. Habilita o botão Parabéns.',
+    '- Notas: ideia de presente, local da festa etc. (máximo 300 caracteres).',
+    '- Caixinha: veja o item 7.',
+    'Botões: Salvar registro grava; Cancelar fecha. Se houver dados não salvos, o app pergunta antes de sair.'
+  ]},
+  { t:'6. Registros', l:[
+    'Lista tudo, do mais próximo para o mais distante.',
+    '- Chips Todos, Família, Amigos, Empresa e Outros filtram por categoria. Concluídos mostra os que já passaram.',
+    '- Buscar: digite parte do nome ou da relação.',
+    '- A etiqueta colorida mostra a proximidade: amarelo dentro da janela de aviso, laranja e vermelho perto da data, dourado piscando no dia. Dia de aviso exato mostra o selo Dia de aviso.',
+    'Botões de cada cartão:',
+    '- Editar: abre o formulário preenchido.',
+    '- PDF: gera um cartão do registro.',
+    '- Agenda: baixa um arquivo .ics para adicionar ao calendário do celular, já com os alarmes dos dias de aviso.',
+    '- Parabéns: abre o WhatsApp com mensagem pronta (aparece quando há telefone).',
+    '- Excluir: pede para digitar APAGAR. Depois de excluir, o botão Desfazer fica disponível por alguns segundos.',
+    'Em Exportar agenda de todos, baixa um único .ics com todos os registros ativos.'
+  ]},
+  { t:'7. Caixinha', l:[
+    'Use para juntar dinheiro para uma data (festa de 15 anos, presente, aniversário da empresa).',
+    '- Valor-alvo: quanto você quer juntar. Digite só números; a máscara forma o valor (1000 vira R$ 10,00; 100000 vira R$ 1.000,00).',
+    '- Já guardado: quanto já tem.',
+    '- Para qual marco: Próximo evento ou um dos marcos do registro.',
+    'O cartão mostra a barra de progresso, quanto falta e a sugestão de valor por mês até a data. No cartão há um campo para atualizar o valor guardado.'
+  ]},
+  { t:'8. Avisos', l:[
+    '- Dentro do app: os cartões mudam de cor e, com Ativar avisos (no menu do círculo de iniciais), o navegador mostra uma notificação nos dias configurados. Isso só acontece com o app aberto.',
+    '- Calendário do celular: exporte o .ics. Os alarmes tocam mesmo com o app fechado.',
+    '- Avisos com o app fechado (push): em Sobre, toque em Ativar avisos com o app fechado. Exige a configuração descrita no LEIAME (chave Web Push e Cloud Function).'
+  ]},
+  { t:'9. Backup', l:[
+    'Em Sobre:',
+    '- Exportar backup (JSON): guarda todos os registros em um arquivo.',
+    '- Exportar planilha (CSV): abre no Excel.',
+    '- Importar backup (JSON): lê o arquivo e acrescenta só os registros que ainda não existem (mesmo tipo, nome e data).'
+  ]},
+  { t:'10. Regras de datas', l:[
+    '- Nascido em 29/02: em anos sem 29/02, o aniversário é contado em 28/02.',
+    '- Padrão de data: dd/mm/aaaa com o ano de 4 dígitos (01/12/1973). Datas com ano de 2 dígitos são recusadas com uma mensagem.',
+    '- Eventos únicos e vencimentos sem repetição, depois de passados, vão para Concluídos.'
+  ]},
+  { t:'11. Sobre e compartilhar', l:[
+    'A aba Sobre reúne backup, avisos com o app fechado, instalação no celular, este manual (visualizar e baixar em MD e PDF), o changelog e os botões para compartilhar o app pelo WhatsApp e por e-mail.'
+  ]},
+  { t:'12. Conta, privacidade e instalação', l:[
+    '- Menu da conta: círculo com as suas iniciais no topo. Mostra seu nome e e-mail, Ativar avisos, Ajuda (abre este manual) e Sair.',
+    '- Instalar no celular: em Sobre, Instalar no celular. No Android, toque em Instalar o app. No iPhone, use Compartilhar e depois Adicionar à Tela de Início. Instalado, o app abre mais rápido e funciona melhor sem internet.',
+    '- Excluir minha conta e meus dados: em Sobre, no quadro Conta e privacidade. Pede a sua senha e a palavra APAGAR e apaga todos os registros, os aparelhos cadastrados para aviso e a conta. Não tem volta; faça um backup antes.',
+    '- Limite: cada conta guarda até 500 registros. Ao chegar no limite, o app avisa; exclua registros antigos ou exporte um backup.'
+  ]}
+];
+
+function manualMD(versao){
+  var o=['# Manual do usuário — Fênix Datas e Lembretes v'+versao,''];
+  MANUAL.forEach(function(s){
+    o.push('## '+s.t,'');
+    s.l.forEach(function(x){ o.push(x.charAt(0)==='-'?x:x+'\n'); });
+    o.push('');
+  });
+  return o.join('\n');
+}
+function changelogMD(){
+  var o=['# Changelog — Fênix Datas e Lembretes',''];
+  CHANGELOG.forEach(function(c){
+    o.push('## v'+c.v+' — criada em '+c.criado+' • modificada em '+c.modificado,'');
+    c.itens.forEach(function(i){ o.push('- '+i); });
+    o.push('');
+  });
+  return o.join('\n');
+}
+function pdfTxt(s){
+  return String(s)
+    .replace(/[—–]/g,'-').replace(/→/g,'->').replace(/[•]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
+    .replace(/[^\u0000-\u00FF]/g,'').replace(/\s+$/,'');
+}
+function gerarManualPDF(JsPDF,versao){
+  var doc=new JsPDF({unit:'mm',format:'a4'}), W=180, y=20;
+  function nova(){ doc.addPage(); y=20; }
+  doc.setFillColor(4,18,115); doc.rect(0,0,210,16,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(12);
+  doc.text('Fênix Datas e Lembretes - Manual do usuário v'+versao, 15, 10.5);
+  doc.setTextColor(2,7,51); y=28;
+  MANUAL.forEach(function(s){
+    if(y>262) nova();
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(4,18,115);
+    doc.text(pdfTxt(s.t), 15, y); y+=7;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(2,7,51);
+    s.l.forEach(function(x){
+      var linhas=doc.splitTextToSize(pdfTxt(x), x.charAt(0)==='-'?W-4:W);
+      linhas.forEach(function(ln,i){
+        if(y>280) nova();
+        doc.text(ln, 15+(x.charAt(0)==='-'&&i>0?4:0), y); y+=5;
+      });
+      y+=1.5;
+    });
+    y+=4;
+  });
+  var n=doc.getNumberOfPages();
+  for(var p=1;p<=n;p++){ doc.setPage(p); doc.setFontSize(8); doc.setTextColor(120,120,140); doc.text('Fênix Soluções Tecnológicas - pagina '+p+' de '+n, 15, 291); }
+  return doc;
+}
+
+
+/* ===================== APP ===================== */
+var APP_VERSION = '1.7';
+/* Caminho dos dados no Firestore: dados_pessoais/{uid}/{APP_ID}/registro__{id} e dispositivo__{token} */
+var APP_ID = 'datas-lembretes';
+var PREF_REG = 'registro__', PREF_DISP = 'dispositivo__';
+var MAX_REGISTROS = 500;
+/* Águia oficial em base64 (Fenix_Icone_128.png). Vazio = usa a letra F provisória no splash e no topo. */
+var ICON_B64 = '';
+/* Chave pública Web Push (Console Firebase > Configurações do projeto > Cloud Messaging). Vazia = push desligado. */
+var VAPID_KEY = '';
+
+var firebaseConfig = {
+  apiKey: "AIzaSyB4c2NL016DdpqCCenku4RkRL23G6ULF3o",
+  authDomain: "fenix-datas-e-lembretes.firebaseapp.com",
+  projectId: "fenix-datas-e-lembretes",
+  storageBucket: "fenix-datas-e-lembretes.firebasestorage.app",
+  messagingSenderId: "255365262242",
+  appId: "1:255365262242:web:992693ec7d1ff5e52020fb"
+};
+var fbApp = initializeApp(firebaseConfig);
+var auth = getAuth(fbApp);
+var db;
+try { db = initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (e) { db = getFirestore(fbApp); }
+
+var currentUser = null, unsubscribeRegistros = null;
+var registrosCache = [], registrosCarregados = false;
+var filtro = 'Todos', busca = '', janela = null;
+var calcCtx = {}, dirty = {}, toastAction = null, toastTimer = null;
+var ACTIONS = {};
+
+function byId(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function norm(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function slug(s){ return norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') || 'registro'; }
+function getReg(id){ for (var i=0;i<registrosCache.length;i++){ if (registrosCache[i].id===id) return registrosCache[i]; } return null; }
+function safeInfo(r){ try { return infoRegistro(r); } catch (e) { return null; } }
+function hojeISO(){ var h=new Date(); return h.getFullYear()+'-'+pad2(h.getMonth()+1)+'-'+pad2(h.getDate()); }
+function download(nome,mime,conteudo){
+  var blob=new Blob([conteudo],{type:mime}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=nome; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- aviso rápido, modal e alterações não salvas ---------- */
+function toast(msg,acaoLabel,acaoFn){
+  var t=byId('toast');
+  t.innerHTML='<span>'+esc(msg)+'</span>'+(acaoLabel?'<button class="toast-btn" data-act="toastAction">'+esc(acaoLabel)+'</button>':'');
+  toastAction=acaoFn||null; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); toastAction=null; }, acaoLabel?9000:3500);
+}
+ACTIONS.toastAction=function(){ var f=toastAction; toastAction=null; byId('toast').classList.remove('show'); if(f) f(); };
+var modalOpener=null;
+function openModal(html){
+  modalOpener=document.activeElement;
+  byId('modal-body').innerHTML=html; byId('modal-root').style.display='flex'; document.body.classList.add('no-scroll');
+  var i=byId('modal-body').querySelector('input,select'); if(i) i.focus();
+}
+function closeModal(force){
+  if(!force && dirty.edit && !confirm('Você tem alterações não salvas. Deseja sair mesmo assim?')) return;
+  dirty.edit=false; byId('modal-root').style.display='none'; byId('modal-body').innerHTML=''; document.body.classList.remove('no-scroll');
+  if(modalOpener&&modalOpener.focus&&document.contains(modalOpener)){ try{ modalOpener.focus(); }catch(x){} }
+  modalOpener=null;
+}
+ACTIONS.fecharModal=function(){ closeModal(false); };
+function markDirty(el){ var f=el.closest&&el.closest('.fenix-form'); if(f) dirty[f.getAttribute('data-prefix')]=true; }
+function anyDirty(){ for (var k in dirty){ if(dirty[k]) return true; } return false; }
+window.addEventListener('beforeunload', function(e){ if(anyDirty()){ e.preventDefault(); e.returnValue=''; } });
+
+/* ---------- conexão ---------- */
+function setConn(state){
+  byId('conn').className='conn '+state;
+  var tx = state==='on'?'Online':(state==='sync'?'Sincronizando':'Offline');
+  byId('conn-txt').textContent = tx; byId('conn').setAttribute('aria-label','Conexão: '+tx); byId('conn').setAttribute('title',tx);
+}
+function atualizarConn(meta){
+  if (!navigator.onLine) return setConn('off');
+  if (meta && meta.hasPendingWrites) return setConn('sync');
+  setConn('on');
+}
+window.addEventListener('online', function(){ atualizarConn(null); });
+window.addEventListener('offline', function(){ setConn('off'); });
+
+/* ---------- autenticação ---------- */
+function mostrarMsg(id,msg,ok){
+  var el=byId(id); el.textContent=msg; el.classList.add('show');
+  if(ok!==undefined){ el.classList.toggle('show',true); }
+}
+function limparMsgsAuth(){ ['login-error','login-ok','cad-error'].forEach(function(i){ byId(i).classList.remove('show'); }); }
+function traduzErroFirebase(err){
+  var code=err&&err.code?err.code:'';
+  var mapa={
+    'auth/invalid-email':'E-mail inválido.', 'auth/user-not-found':'E-mail ou senha incorretos.', 'auth/wrong-password':'E-mail ou senha incorretos.',
+    'auth/invalid-credential':'E-mail ou senha incorretos.', 'auth/email-already-in-use':'Este e-mail já está cadastrado.',
+    'auth/weak-password':'A senha precisa ter no mínimo 6 caracteres.', 'auth/missing-password':'Informe a senha.', 'auth/missing-email':'Informe o e-mail.',
+    'auth/too-many-requests':'Muitas tentativas. Tente novamente em instantes.', 'auth/network-request-failed':'Sem conexão. Verifique a internet e tente de novo.'
+  };
+  return mapa[code]||'Não foi possível concluir agora. Tente novamente.';
+}
+ACTIONS.authTab=function(el){
+  var login=el.getAttribute('data-which')==='login';
+  byId('auth-tab-login').classList.toggle('active',login); byId('auth-tab-cadastro').classList.toggle('active',!login);
+  byId('auth-form-login').style.display=login?'block':'none'; byId('auth-form-cadastro').style.display=login?'none':'block';
+  limparMsgsAuth();
+};
+ACTIONS.login=function(){
+  limparMsgsAuth();
+  var email=byId('login-email').value.trim(), senha=byId('login-senha').value;
+  if(!email||!senha){ mostrarMsg('login-error','Preencha e-mail e senha.'); return; }
+  signInWithEmailAndPassword(auth,email,senha).catch(function(err){ mostrarMsg('login-error',traduzErroFirebase(err)); });
+};
+ACTIONS.cadastro=function(){
+  limparMsgsAuth();
+  var email=byId('cad-email').value.trim(), s1=byId('cad-senha').value, s2=byId('cad-senha2').value;
+  if(!email||!s1){ mostrarMsg('cad-error','Preencha e-mail e senha.'); return; }
+  if(s1.length<6){ mostrarMsg('cad-error','A senha precisa ter no mínimo 6 caracteres.'); return; }
+  if(s1!==s2){ mostrarMsg('cad-error','As senhas não coincidem.'); return; }
+  createUserWithEmailAndPassword(auth,email,s1).then(function(cred){
+    sendEmailVerification(cred.user).catch(function(){});
+  }).catch(function(err){ mostrarMsg('cad-error',traduzErroFirebase(err)); });
+};
+ACTIONS.resetSenha=function(){
+  limparMsgsAuth();
+  var email=byId('login-email').value.trim();
+  if(!email){ mostrarMsg('login-error','Digite seu e-mail no campo acima e toque em Esqueci minha senha.'); return; }
+  sendPasswordResetEmail(auth,email).then(function(){
+    mostrarMsg('login-ok','Se existir uma conta com este e-mail, enviamos o link para criar uma nova senha.');
+  }).catch(function(err){
+    if(err&&err.code==='auth/user-not-found'){ mostrarMsg('login-ok','Se existir uma conta com este e-mail, enviamos o link para criar uma nova senha.'); return; }
+    mostrarMsg('login-error',traduzErroFirebase(err));
+  });
+};
+function nomeDoUsuario(email){
+  var loc=String(email||'').split('@')[0], partes=loc.split(/[._\-+0-9]+/).filter(Boolean);
+  return partes.length?partes.map(function(p){ return p.charAt(0).toUpperCase()+p.slice(1); }).join(' '):'Minha conta';
+}
+function iniciaisDe(nome){
+  var p=String(nome).split(' ').filter(Boolean);
+  return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase();
+}
+function fecharMenu(){
+  var m=byId('avatar-menu'); if(!m||!m.classList.contains('open')) return;
+  m.classList.remove('open'); byId('avatar-btn').setAttribute('aria-expanded','false');
+}
+ACTIONS.menuAvatar=function(){
+  var m=byId('avatar-menu'), abrir=!m.classList.contains('open');
+  m.classList.toggle('open',abrir); byId('avatar-btn').setAttribute('aria-expanded',abrir?'true':'false');
+};
+ACTIONS.ajuda=function(){
+  showTab('sobre');
+  var d=document.querySelector('#panel-sobre details[data-sec="manual"]');
+  if(d){ d.open=true; if(d.scrollIntoView) d.scrollIntoView(); }
+};
+function esconderSplash(){ var sp=byId('splash'); if(sp&&!sp.classList.contains('hide')){ sp.classList.add('hide'); setTimeout(function(){ sp.style.display='none'; },300); } }
+ACTIONS.logout=function(){
+  if(anyDirty() && !confirm('Há dados não salvos. Deseja sair mesmo assim?')) return;
+  dirty={}; signOut(auth);
+};
+function atualizarBannerVerificacao(){
+  byId('verify-banner').style.display=(currentUser&&!currentUser.emailVerified)?'flex':'none';
+}
+ACTIONS.reenviarVerificacao=function(){
+  sendEmailVerification(currentUser).then(function(){ toast('E-mail de confirmação enviado.'); }).catch(function(){ toast('Não foi possível enviar agora. Tente mais tarde.'); });
+};
+ACTIONS.jaConfirmei=function(){
+  currentUser.reload().then(function(){
+    atualizarBannerVerificacao();
+    toast(currentUser.emailVerified?'E-mail confirmado. Obrigado!':'Ainda não consta como confirmado.');
+  }).catch(function(){ toast('Não foi possível verificar agora.'); });
+};
+onAuthStateChanged(auth,function(user){
+  byId('auth-loading').style.display='none';
+  esconderSplash();
+  if(user){
+    currentUser=user;
+    byId('auth-screen').style.display='none'; byId('app-screen').style.display='block';
+    byId('header-actions').style.display='flex'; byId('user-email').textContent=user.email||'';
+    var nomeU=nomeDoUsuario(user.email); byId('am-name').textContent=nomeU; byId('avatar-ini').textContent=iniciaisDe(nomeU);
+    atualizarBannerVerificacao(); atualizarConn(null);
+    registrosCarregados=false; renderAll();
+    subscribeRegistros(); migrarCaminhoAntigo(user.uid); showTab('inicio');
+    if(('Notification' in window)&&Notification.permission==='granted'){ byId('notif-btn').textContent='🔔 Avisos ativos'; byId('notif-btn').classList.add('on'); }
+  } else {
+    currentUser=null;
+    if(unsubscribeRegistros){ unsubscribeRegistros(); unsubscribeRegistros=null; }
+    registrosCache=[]; registrosCarregados=false;
+    byId('app-screen').style.display='none'; byId('header-actions').style.display='none';
+    byId('verify-banner').style.display='none';
+    byId('auth-screen').style.display='block'; byId('auth-card').style.display='block';
+  }
+});
+
+/* ---------- Firestore ---------- */
+function colRef(){ return collection(db,'dados_pessoais',currentUser.uid,APP_ID); }
+function docRef(id){ return doc(db,'dados_pessoais',currentUser.uid,APP_ID,PREF_REG+id); }
+function novoId(){
+  var abc='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a=new Uint8Array(20), o='', i;
+  if(window.crypto&&window.crypto.getRandomValues) window.crypto.getRandomValues(a); else for(i=0;i<20;i++) a[i]=Math.floor(Math.random()*256);
+  for(i=0;i<20;i++) o+=abc.charAt(a[i]%62);
+  return o;
+}
+/* Traz para o caminho novo o que a v1.4 a v1.6 gravou em users/{uid}/registros e users/{uid}/dispositivos (uma vez por conta/aparelho). */
+function migrarCaminhoAntigo(uid){
+  var chave='fenix_datas_migrado_'+uid;
+  try { if(localStorage.getItem(chave)) return; } catch(e){}
+  Promise.all([['registros',PREF_REG],['dispositivos',PREF_DISP]].map(function(par){
+    return getDocs(collection(db,'users',uid,par[0])).then(function(snap){
+      return Promise.all(snap.docs.map(function(d){
+        return setDoc(doc(db,'dados_pessoais',uid,APP_ID,par[1]+d.id),d.data()).then(function(){ return deleteDoc(d.ref); });
+      })).then(function(){ return snap.docs.length; });
+    });
+  })).then(function(q){
+    try { localStorage.setItem(chave,'1'); } catch(e){}
+    if(q[0]>0) toast(q[0]+(q[0]===1?' registro foi trazido':' registros foram trazidos')+' do endereço antigo.');
+  }).catch(function(e){ console.warn('Migração do caminho antigo adiada:',e&&e.code); });
+}
+function subscribeRegistros(){
+  if(unsubscribeRegistros){ unsubscribeRegistros(); unsubscribeRegistros=null; }
+  unsubscribeRegistros=onSnapshot(colRef(),{includeMetadataChanges:true},function(snap){
+    registrosCache=snap.docs.filter(function(d){ return d.id.indexOf(PREF_REG)===0; }).map(function(d){ var x=d.data(); x.id=d.id.slice(PREF_REG.length); return x; });
+    registrosCarregados=true; atualizarConn(snap.metadata); renderAll();
+  },function(err){
+    console.error('Erro ao sincronizar:',err);
+    registrosCarregados=true; renderAll();
+    toast('Não foi possível sincronizar agora. Os dados guardados no aparelho continuam disponíveis.');
   });
 }
 
-function isValidDate(d,m,y){
-  if (!d||!m||!y) return false;
-  d=parseInt(d);m=parseInt(m);y=parseInt(y);
-  if (m<1||m>12||d<1) return false;
-  var dt = new Date(y,m-1,d);
-  return dt.getFullYear()===y && dt.getMonth()===m-1 && dt.getDate()===d;
+/* ---------- máscaras, formulário e leitura ---------- */
+function applyMask(el,kind){
+  if(kind==='date') el.value=maskDate(el.value);
+  else if(kind==='diames') el.value=maskDiaMes(el.value);
+  else if(kind==='phone') el.value=maskPhone(el.value);
+  else if(kind==='money') el.value=maskMoney(el.value);
 }
-
-function showError(id,msg){
-  var el = document.getElementById('err-'+id);
-  el.textContent = msg;
-  el.classList.add('show');
-  document.getElementById('res-'+id).classList.remove('show');
+function opt(v,label,sel){ return '<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(label)+'</option>'; }
+function buildForm(prefix,v,modo,id){
+  v=v||{}; var tipo=v.tipoUI||'pessoa', p=prefix+'-';
+  var h='<div class="fenix-form" data-prefix="'+prefix+'">';
+  h+='<div class="field"><label for="'+p+'tipo">Tipo</label><select id="'+p+'tipo" class="f-tipo" data-prefix="'+prefix+'">'+
+     opt('pessoa','Pessoa (aniversário)',tipo==='pessoa')+opt('empresa','Empresa (fundação)',tipo==='empresa')+opt('casamento','Casamento (bodas)',tipo==='casamento')+
+     opt('meta','Evento único',tipo==='meta')+opt('vencimento','Vencimento',tipo==='vencimento')+'</select></div>';
+  h+='<div class="field"><label for="'+p+'nome">Nome</label><input id="'+p+'nome" maxlength="120" value="'+esc(v.nome||'')+'" placeholder="Ex.: Maria"></div>';
+  h+='<div class="field"><label for="'+p+'relacao" data-lbl="relacao">Relação</label><input id="'+p+'relacao" maxlength="120" value="'+esc(v.relacao||'')+'" placeholder="Ex.: sobrinha"></div>';
+  h+='<div class="field"><label for="'+p+'data" data-lbl="data">Data de nascimento</label><input id="'+p+'data" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/1973" value="'+esc(v.data||'')+'"></div>';
+  h+='<div class="field g-venc"><label for="'+p+'recorrencia">Repetir</label><select id="'+p+'recorrencia">'+
+     opt('unica','Só uma vez',(v.recorrencia||'unica')==='unica')+opt('mensal','Todo mês (dia 1 a 28)',v.recorrencia==='mensal')+opt('anual','Todo ano',v.recorrencia==='anual')+'</select></div>';
+  h+='<div class="field g-aniv"><label for="'+p+'marcos">Marcos (idades ou anos, separados por vírgula)</label><input id="'+p+'marcos" class="f-marcos" data-prefix="'+prefix+'" value="'+esc(v.marcos||'')+'" placeholder="Ex.: 15, 18, 50"></div>';
+  h+='<div class="field g-meta"><label for="'+p+'idadeAlvo">Idade que completa (opcional)</label><input id="'+p+'idadeAlvo" inputmode="numeric" value="'+esc(v.idadeAlvo||'')+'" placeholder="Ex.: 60"></div>';
+  h+='<div class="field"><label for="'+p+'categoria">Categoria</label><select id="'+p+'categoria">'+CATEGORIAS.map(function(c){ return opt(c,c,(v.categoria||'Família')===c); }).join('')+'</select></div>';
+  h+='<details class="adv"><summary>Opções avançadas</summary><div class="det-body">';
+  h+='<div class="field"><label for="'+p+'avisos">Avisar com quantos dias de antecedência</label><input id="'+p+'avisos" value="'+esc(v.avisos||DEFAULT_AVISOS.join(', '))+'" placeholder="10, 5, 3, 1, 0"></div>';
+  h+='<div class="field g-aniv"><label for="'+p+'telefone">Telefone (para o botão Parabéns)</label><input id="'+p+'telefone" inputmode="tel" data-mask="phone" value="'+esc(v.telefone||'')+'" placeholder="(79) 9 9999-9999"></div>';
+  h+='<div class="field"><label for="'+p+'notas">Notas (ideia de presente, local da festa...)</label><input id="'+p+'notas" maxlength="300" value="'+esc(v.notas||'')+'"></div>';
+  h+='<div class="field"><label for="'+p+'cxAlvo">Caixinha: valor-alvo</label><input id="'+p+'cxAlvo" inputmode="numeric" data-mask="money" value="'+esc(v.cxAlvo||'')+'" placeholder="R$ 0,00"></div>';
+  h+='<div class="field"><label for="'+p+'cxGuardado">Caixinha: já guardado</label><input id="'+p+'cxGuardado" inputmode="numeric" data-mask="money" value="'+esc(v.cxGuardado||'')+'" placeholder="R$ 0,00"></div>';
+  h+='<div class="field"><label for="'+p+'cxMarco">Caixinha: para qual data</label><select id="'+p+'cxMarco" data-want="'+esc(v.cxMarco||'')+'"></select></div>';
+  h+='</div></details>';
+  h+='<div class="error" id="'+p+'err" role="alert"></div>';
+  h+='<div class="form-btns"><button class="calc small" data-act="formSave" data-prefix="'+prefix+'" data-modo="'+modo+'" data-id="'+esc(id||'')+'">Salvar registro</button>'+
+     (modo==='edit'?'<button class="btn-mini" data-act="fecharModal">Cancelar</button>':'')+'</div></div>';
+  return h;
 }
-function clearError(id){
-  document.getElementById('err-'+id).classList.remove('show');
+function afterFormRender(prefix){ applyFormTipo(prefix); refreshCaixinhaOptions(prefix); dirty[prefix]=false; }
+function applyFormTipo(prefix){
+  var sel=byId(prefix+'-tipo'); if(!sel) return;
+  var tipo=sel.value, root=document.querySelector('.fenix-form[data-prefix="'+prefix+'"]');
+  var aniv=(tipo==='pessoa'||tipo==='empresa'||tipo==='casamento');
+  root.querySelectorAll('.g-aniv').forEach(function(e){ e.style.display=aniv?'':'none'; });
+  root.querySelectorAll('.g-venc').forEach(function(e){ e.style.display=(tipo==='vencimento')?'':'none'; });
+  root.querySelectorAll('.g-meta').forEach(function(e){ e.style.display=(tipo==='meta')?'':'none'; });
+  var lblRel=root.querySelector('[data-lbl="relacao"]'), lblData=root.querySelector('[data-lbl="data"]');
+  lblRel.textContent=aniv?'Relação (ex.: sobrinha, cliente, meus pais)':'Motivo (ex.: renovar a CNH, festa de formatura)';
+  lblData.textContent={pessoa:'Data de nascimento',empresa:'Data de fundação',casamento:'Data do casamento',meta:'Data do evento',vencimento:'Data do vencimento'}[tipo];
 }
-function fmt(d,m,y){
-  return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
+function refreshCaixinhaOptions(prefix){
+  var sel=byId(prefix+'-cxMarco'); if(!sel) return;
+  var want=sel.value||sel.getAttribute('data-want')||'';
+  var marcos=parseIntList(byId(prefix+'-marcos').value,1,200,12)||[];
+  marcos.sort(function(a,b){ return a-b; });
+  var h=opt('','Próxima data do registro',want==='');
+  marcos.forEach(function(m){ h+=opt(String(m),'Marco de '+m+' anos',want===String(m)); });
+  sel.innerHTML=h; sel.setAttribute('data-want','');
 }
-
-// MODO 1: nascimento completo -> idade atual
-function calc1(){
-  var d=document.getElementById('m1-dia').value;
-  var m=document.getElementById('m1-mes').value;
-  var y=document.getElementById('m1-ano').value;
-  if (!isValidDate(d,m,y)){ showError(1,'Data de nascimento inválida.'); return; }
-  var hoje = new Date();
-  var nasc = new Date(y,m-1,d);
-  if (nasc > hoje){ showError(1,'Data de nascimento não pode ser no futuro.'); return; }
-  clearError(1);
-  var idade = hoje.getFullYear() - nasc.getFullYear();
-  var aniversarioEsteAno = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
-  if (hoje < aniversarioEsteAno) idade--;
-
-  var proximo = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
-  if (proximo < hoje) proximo.setFullYear(proximo.getFullYear()+1);
-  var diasFalta = Math.ceil((proximo - hoje)/(1000*60*60*24));
-
-  var res = document.getElementById('res-1');
-  res.innerHTML = '<div class="big">'+idade+' anos</div><div class="sub">Nascido em '+fmt(d,m,y)+' • Próximo aniversário em '+diasFalta+' dia(s), em '+fmt(nasc.getDate(),nasc.getMonth()+1,proximo.getFullYear())+'</div>';
-  res.classList.add('show');
+function readFormValues(prefix){
+  function g(n){ var e=byId(prefix+'-'+n); return e?e.value:''; }
+  return {tipoUI:g('tipo'),nome:g('nome'),relacao:g('relacao'),data:g('data'),recorrencia:g('recorrencia'),marcos:g('marcos'),idadeAlvo:g('idadeAlvo'),
+    avisos:g('avisos'),categoria:g('categoria'),telefone:g('telefone'),notas:g('notas'),cxAlvo:g('cxAlvo'),cxGuardado:g('cxGuardado'),cxMarco:g('cxMarco')};
 }
-
-// MODO 2: dia/mes + idade atual -> ano de nascimento
-function calc2(){
-  var d=document.getElementById('m2-dia').value;
-  var m=document.getElementById('m2-mes').value;
-  var idade=document.getElementById('m2-idade').value;
-  if (!d||!m||m<1||m>12||d<1||d>31){ showError(2,'Informe dia e mês válidos.'); return; }
-  if (idade===''||idade<0){ showError(2,'Informe uma idade válida.'); return; }
-  clearError(2);
-  idade = parseInt(idade);
-  var hoje = new Date();
-  var aniversarioEsteAno = new Date(hoje.getFullYear(), m-1, d);
-  // se já fez aniversário este ano, nasceu em (ano atual - idade); senão, (ano atual - idade - 1)
-  var anoNasc;
-  if (hoje >= aniversarioEsteAno){
-    anoNasc = hoje.getFullYear() - idade;
-  } else {
-    anoNasc = hoje.getFullYear() - idade - 1;
+ACTIONS.formSave=function(el){
+  var prefix=el.getAttribute('data-prefix'), modo=el.getAttribute('data-modo'), id=el.getAttribute('data-id');
+  var res=valuesToObject(readFormValues(prefix)), errEl=byId(prefix+'-err');
+  if(!res.ok){ errEl.textContent=res.msg; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  if(!currentUser){ errEl.textContent='Entre na sua conta para salvar.'; errEl.classList.add('show'); return; }
+  if(modo!=='edit' && registrosCache.length>=MAX_REGISTROS){
+    errEl.textContent='Você chegou ao limite de '+MAX_REGISTROS+' registros. Exclua algum ou exporte um backup antes de continuar.'; errEl.classList.add('show'); return;
   }
-  var res = document.getElementById('res-2');
-  res.innerHTML = '<div class="big">Nascido em '+anoNasc+'</div><div class="sub">Data completa estimada: '+fmt(d,m,anoNasc)+' (considerando '+idade+' anos completos hoje)</div>';
-  res.classList.add('show');
-}
-
-// MODO 3: nascimento completo + data final -> idade nessa data
-function calc3(){
-  var d=document.getElementById('m3-dia').value;
-  var m=document.getElementById('m3-mes').value;
-  var y=document.getElementById('m3-ano').value;
-  var d2=document.getElementById('m3-dia2').value;
-  var m2=document.getElementById('m3-mes2').value;
-  var y2=document.getElementById('m3-ano2').value;
-  if (!isValidDate(d,m,y)){ showError(3,'Data de nascimento inválida.'); return; }
-  if (!isValidDate(d2,m2,y2)){ showError(3,'Data final inválida.'); return; }
-  var nasc = new Date(y,m-1,d);
-  var alvo = new Date(y2,m2-1,d2);
-  if (alvo < nasc){ showError(3,'A data final não pode ser anterior ao nascimento.'); return; }
-  clearError(3);
-  var idade = alvo.getFullYear() - nasc.getFullYear();
-  var aniversarioNoAlvo = new Date(alvo.getFullYear(), nasc.getMonth(), nasc.getDate());
-  if (alvo < aniversarioNoAlvo) idade--;
-  var res = document.getElementById('res-3');
-  res.innerHTML = '<div class="big">'+idade+' anos</div><div class="sub">Em '+fmt(d2,m2,y2)+', quem nasceu em '+fmt(d,m,y)+' terá '+idade+' anos completos</div>';
-  res.classList.add('show');
-}
-
-// MODO 4: nascimento completo + idade desejada -> data em que ocorrerá
-function calc4(){
-  var d=document.getElementById('m4-dia').value;
-  var m=document.getElementById('m4-mes').value;
-  var y=document.getElementById('m4-ano').value;
-  var idadeAlvo=document.getElementById('m4-idade').value;
-  if (!isValidDate(d,m,y)){ showError(4,'Data de nascimento inválida.'); return; }
-  if (idadeAlvo===''||idadeAlvo<0){ showError(4,'Informe uma idade desejada válida.'); return; }
-  clearError(4);
-  idadeAlvo = parseInt(idadeAlvo);
-  var anoData = parseInt(y) + idadeAlvo;
-  var dataOcorrencia = fmt(d,m,anoData);
-  var hoje = new Date();
-  var dataObj = new Date(anoData, m-1, d);
-  var diffDias = Math.round((dataObj - hoje)/(1000*60*60*24));
-  var subtxt;
-  if (diffDias > 0){
-    subtxt = 'Faltam aproximadamente '+diffDias+' dia(s) a partir de hoje';
-  } else if (diffDias < 0){
-    subtxt = 'Essa idade já foi atingida há '+Math.abs(diffDias)+' dia(s)';
+  var agora=new Date().toISOString(), obj=res.obj;
+  obj.atualizadoEm=agora;
+  if(modo==='edit'){
+    var orig=getReg(id); obj.criadoEm=(orig&&orig.criadoEm)||agora;
+    setDoc(docRef(id),obj).catch(function(err){ console.error(err); toast('Não foi possível salvar a alteração. Tente novamente.'); });
   } else {
-    subtxt = 'É hoje!';
+    obj.criadoEm=agora;
+    setDoc(docRef(novoId()),obj).catch(function(err){ console.error(err); toast('Não foi possível salvar o registro. Tente novamente.'); });
   }
-  var res = document.getElementById('res-4');
-  res.innerHTML = '<div class="big">'+dataOcorrencia+'</div><div class="sub">Data em que completará '+idadeAlvo+' anos • '+subtxt+'</div>';
-  res.classList.add('show');
+  dirty[prefix]=false;
+  afterSave(prefix,modo);
+};
+function afterSave(prefix,modo){
+  if(modo==='edit'){ closeModal(true); toast('Alterações salvas.'); return; }
+  if(prefix==='novo'){
+    byId('novo-form').innerHTML=buildForm('novo',{tipoUI:'pessoa'},'new'); afterFormRender('novo');
+    var c=byId('novo-conf'); c.textContent='✅ Registro salvo! Veja na aba Registros.'; c.classList.add('show');
+    return;
+  }
+  var base=prefix.slice(0,-1);
+  byId(base+'-form').innerHTML='';
+  var cf=byId(base+'-conf'); cf.textContent='✅ Registro salvo! Veja na aba Registros.'; cf.classList.add('show');
 }
+ACTIONS.editar=function(el){
+  var r=getReg(el.getAttribute('data-id')); if(!r) return;
+  openModal('<h3>Editar registro</h3>'+buildForm('edit',recordToValues(r),'edit',r.id));
+  afterFormRender('edit');
+};
+ACTIONS.excluir=function(el){
+  var r=getReg(el.getAttribute('data-id')); if(!r) return;
+  openModal('<h3>Excluir registro</h3><p>Você vai excluir <b>'+esc(r.nome)+'</b>. Para confirmar, digite <b>APAGAR</b>.</p>'+
+    '<div class="field"><input id="del-confirm" autocomplete="off" placeholder="APAGAR" aria-label="Digite APAGAR"></div>'+
+    '<div class="form-btns"><button class="calc small danger" id="del-btn" disabled data-act="excluirConfirm" data-id="'+esc(r.id)+'">Excluir</button><button class="btn-mini" data-act="fecharModal">Cancelar</button></div>');
+};
+ACTIONS.excluirConfirm=function(el){
+  var id=el.getAttribute('data-id'), r=getReg(id); if(!r) return;
+  var backup=removerId(r);
+  deleteDoc(docRef(id)).catch(function(err){ console.error(err); toast('Não foi possível excluir. Tente novamente.'); });
+  closeModal(true);
+  toast('Registro excluído.','Desfazer',function(){
+    setDoc(docRef(id),backup).then(function(){ toast('Registro restaurado.'); }).catch(function(){ toast('Não foi possível restaurar.'); });
+  });
+};
+
+/* ---------- navegação ---------- */
+function showTab(name){
+  ['inicio','calc','novo','registros','sobre'].forEach(function(t){ byId('panel-'+t).style.display=(t===name)?'block':'none'; });
+  document.querySelectorAll('#main-tabs .tab').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-tab')===name); });
+  if(name==='inicio') renderInicio();
+  if(name==='registros') renderRegistros();
+}
+ACTIONS.tab=function(el){ showTab(el.getAttribute('data-tab')); };
+ACTIONS.calcTab=function(el){
+  var n=el.getAttribute('data-n');
+  for(var i=1;i<=4;i++){ byId('calc-'+i).style.display=(String(i)===n)?'block':'none'; }
+  document.querySelectorAll('#subtabs .subtab').forEach(function(b){ b.classList.toggle('active',b.getAttribute('data-n')===n); });
+};
+
+/* ---------- calculadoras ---------- */
+function calcErro(base,msg){ var e=byId(base+'-err'); e.textContent=msg; e.classList.toggle('show',!!msg); if(msg) byId(base+'-res').classList.remove('show'); return false; }
+function showRes(base,html){ var r=byId(base+'-res'); r.innerHTML=html; r.classList.add('show'); }
+function resetSave(base){
+  byId(base+'-form').innerHTML=''; var c=byId(base+'-conf'); c.textContent=''; c.classList.remove('show');
+  dirty[base+'f']=false; byId(base+'-save').classList.add('show');
+}
+function txtDias(dias){ return dias===0?'é hoje!':(dias===1?'falta 1 dia':'faltam '+dias+' dias'); }
+ACTIONS.calc1=function(){
+  var v=parseDataBR(byId('c1-data').value), hoje=hojeZero();
+  if(!v) return calcErro('c1','Data inválida. Use dd/mm/aaaa com o ano de 4 dígitos (ex.: 01/12/1973).');
+  if(new Date(v.y,v.m-1,v.d)>hoje) return calcErro('c1','A data de nascimento não pode estar no futuro.');
+  calcErro('c1','');
+  var idade=idadeNaData(v,hoje), prox=proximaAnual(v.d,v.m,hoje), n=prox.getFullYear()-v.y, dias=daysBetween(hoje,prox);
+  showRes('c1','<div class="big">'+idade+' anos</div><div class="sub">Nascido em '+fmt(v.d,v.m,v.y)+' • próximo aniversário ('+n+' anos): '+txtDias(dias)+' — '+fmtDate(prox)+'</div>');
+  calcCtx.c1={tipoUI:'pessoa',data:fmt(v.d,v.m,v.y),marcos:''};
+  resetSave('c1');
+};
+ACTIONS.calc2=function(){
+  var dm=parseDiaMes(byId('c2-diames').value), idade=parseInt(byId('c2-idade').value,10), hoje=hojeZero();
+  if(!dm) return calcErro('c2','Informe dia e mês válidos (dd/mm).');
+  if(isNaN(idade)||idade<0||idade>130) return calcErro('c2','Informe a idade atual (de 0 a 130).');
+  calcErro('c2','');
+  var aniv=ocorrencia(dm.d,dm.m,hoje.getFullYear());
+  var anoNasc=(hoje>=aniv)?hoje.getFullYear()-idade:hoje.getFullYear()-idade-1;
+  showRes('c2','<div class="big">Nascido em '+anoNasc+'</div><div class="sub">Data completa: '+fmt(dm.d,dm.m,anoNasc)+' (considerando '+idade+' anos completos hoje)</div>');
+  calcCtx.c2={tipoUI:'pessoa',data:fmt(dm.d,dm.m,anoNasc),marcos:'',base:{d:dm.d,m:dm.m,anoNasc:anoNasc}};
+  byId('c2-futuro-box').style.display='block'; byId('c2-futuro-res').classList.remove('show'); byId('c2-futuro-err').classList.remove('show');
+  resetSave('c2');
+};
+ACTIONS.calc2Futuro=function(){
+  var ctx=calcCtx.c2, err=byId('c2-futuro-err'); if(!ctx||!ctx.base) return;
+  var alvo=parseInt(byId('c2-idade-alvo').value,10);
+  if(isNaN(alvo)||alvo<0||alvo>200){ err.textContent='Informe a idade desejada (de 0 a 200).'; err.classList.add('show'); return; }
+  err.classList.remove('show');
+  var dt=ocorrencia(ctx.base.d,ctx.base.m,ctx.base.anoNasc+alvo), dias=daysBetween(hojeZero(),dt);
+  var sub=dias>0?'Faltam '+dias+' dias a partir de hoje':(dias<0?'Essa idade foi atingida há '+Math.abs(dias)+' dias':'É hoje!');
+  var r=byId('c2-futuro-res'); r.innerHTML='<div class="big">'+fmtDate(dt)+'</div><div class="sub">Completará '+alvo+' anos • '+sub+'</div>'; r.classList.add('show');
+  ctx.marcos=String(alvo);
+  var f=byId('c2f-marcos'); if(f){ f.value=String(alvo); refreshCaixinhaOptions('c2f'); }
+};
+ACTIONS.calc3=function(){
+  var n=parseDataBR(byId('c3-nasc').value), f=parseDataBR(byId('c3-final').value);
+  if(!n) return calcErro('c3','Data de nascimento inválida. Use dd/mm/aaaa (ex.: 01/12/1973).');
+  if(!f) return calcErro('c3','Data final inválida. Use dd/mm/aaaa.');
+  var fd=new Date(f.y,f.m-1,f.d);
+  if(fd<new Date(n.y,n.m-1,n.d)) return calcErro('c3','A data final não pode ser anterior ao nascimento.');
+  calcErro('c3','');
+  var idade=idadeNaData(n,fd);
+  showRes('c3','<div class="big">'+idade+' anos</div><div class="sub">Em '+fmt(f.d,f.m,f.y)+', quem nasceu em '+fmt(n.d,n.m,n.y)+' terá '+idade+' anos completos</div>');
+};
+ACTIONS.calc4=function(){
+  var n=parseDataBR(byId('c4-nasc').value), alvo=parseInt(byId('c4-idade').value,10);
+  if(!n) return calcErro('c4','Data de nascimento inválida. Use dd/mm/aaaa (ex.: 01/12/1973).');
+  if(isNaN(alvo)||alvo<0||alvo>200) return calcErro('c4','Informe a idade desejada (de 0 a 200).');
+  calcErro('c4','');
+  var dt=ocorrencia(n.d,n.m,n.y+alvo), dias=daysBetween(hojeZero(),dt);
+  var sub=dias>0?'Faltam '+dias+' dias a partir de hoje':(dias<0?'Essa idade foi atingida há '+Math.abs(dias)+' dias':'É hoje!');
+  showRes('c4','<div class="big">'+fmtDate(dt)+'</div><div class="sub">Data em que completa '+alvo+' anos • '+sub+'</div>');
+  calcCtx.c4={tipoUI:'pessoa',data:fmt(n.d,n.m,n.y),marcos:alvo>0?String(alvo):''};
+  resetSave('c4');
+};
+ACTIONS.saveYes=function(el){
+  var base=el.getAttribute('data-n'), ctx=calcCtx[base]; if(!ctx) return;
+  byId(base+'-form').innerHTML=buildForm(base+'f',ctx,'new'); afterFormRender(base+'f');
+};
+ACTIONS.saveNo=function(el){
+  var base=el.getAttribute('data-n');
+  byId(base+'-form').innerHTML=''; dirty[base+'f']=false; byId(base+'-save').classList.remove('show');
+};
+
+/* ---------- Início ---------- */
+function iconeDe(r,e){
+  if(r.tipo==='aniversario'){ if(e.kind==='marco') return '🎯'; return {empresa:'🏢',casamento:'💍'}[r.entidade]||'🎂'; }
+  return r.tipo==='vencimento'?'📌':'🎯';
+}
+function eventosFlat(maxDias){
+  var out=[];
+  registrosCache.forEach(function(r){
+    var info=safeInfo(r); if(!info) return;
+    info.eventos.forEach(function(e){ if(!e.concluido&&e.dias>=0&&e.dias<=maxDias) out.push({r:r,info:info,ev:e}); });
+  });
+  out.sort(function(a,b){ return a.ev.dias-b.ev.dias || String(a.r.nome).localeCompare(String(b.r.nome)); });
+  return out;
+}
+function badgeHTML(ev,info){
+  var nv=nivelAlerta(ev.dias,info.avisos,ev.concluido);
+  var emoji={b1:'🔴 ',b3:'🟠 ',b5:'🟠 ',b10:'🟡 '}[nv]||'';
+  return '<div class="reg-badge '+nv+'">'+(nv==='done'?'Concluído':emoji+labelDias(ev.dias))+'</div>';
+}
+function evRowHTML(it){
+  return '<div class="ev-row"><div><div class="ev-name">'+iconeDe(it.r,it.ev)+' '+esc(it.r.nome)+'</div><div class="ev-sub">'+esc(it.ev.texto)+'</div></div>'+badgeHTML(it.ev,it.info)+'</div>';
+}
+function renderInicio(){
+  var s=byId('inicio-stats'), hoje=byId('inicio-hoje'), prox=byId('inicio-prox');
+  if(!registrosCarregados){ s.innerHTML=''; hoje.innerHTML=prox.innerHTML='<div class="empty-state">Carregando...</div>'; return; }
+  var f30=eventosFlat(30), f7=f30.filter(function(x){ return x.ev.dias<=7; }), f0=f30.filter(function(x){ return x.ev.dias===0; });
+  function stat(n,lbl,j){ return '<button class="stat" data-act="irJanela" data-j="'+j+'"><b>'+n+'</b><span>'+lbl+'</span></button>'; }
+  s.innerHTML=stat(f0.length,'Hoje',0)+stat(f7.length,'Em 7 dias',7)+stat(f30.length,'Em 30 dias',30);
+  if(!registrosCache.length){
+    hoje.innerHTML='<div class="empty-state">Você ainda não tem registros.<br>Use a aba Calcular ou a aba Novo para começar.</div>';
+    prox.innerHTML=''; return;
+  }
+  hoje.innerHTML=f0.length?f0.map(evRowHTML).join(''):'<div class="empty-state">Nada marcado para hoje.</div>';
+  var rest=f30.filter(function(x){ return x.ev.dias>0; });
+  prox.innerHTML=rest.length?rest.map(evRowHTML).join(''):'<div class="empty-state">Nenhuma data nos próximos 30 dias.</div>';
+}
+ACTIONS.irJanela=function(el){ janela=parseInt(el.getAttribute('data-j'),10); filtro='Todos'; busca=''; byId('busca').value=''; syncChips(); showTab('registros'); };
+ACTIONS.limparJanela=function(){ janela=null; renderRegistros(); };
+
+/* ---------- Registros ---------- */
+function syncChips(){ document.querySelectorAll('#filter-chips .chip').forEach(function(c){ c.classList.toggle('active',c.getAttribute('data-cat')===filtro); }); }
+ACTIONS.setFiltro=function(el){ filtro=el.getAttribute('data-cat'); syncChips(); renderRegistros(); };
+function caixinhaHTML(r,info){
+  var c=calcCaixinha(r,info.eventos); if(!c) return '';
+  var h='<div class="cx"><div class="cx-top">💰 Caixinha: '+formatBRL(c.guardado)+' de '+formatBRL(c.alvo)+' ('+c.pct+'%)</div><div class="cx-bar"><div class="cx-fill" style="width:'+c.pct+'%"></div></div>';
+  if(c.completo) h+='<div class="cx-sub">✅ Meta alcançada!</div>';
+  else if(c.encerrado) h+='<div class="cx-sub">Prazo encerrado — faltaram '+formatBRL(c.falta)+'.</div>';
+  else h+='<div class="cx-sub">Faltam '+formatBRL(c.falta)+' • sugestão: '+formatBRL(c.mensal)+' por mês durante '+c.meses+(c.meses===1?' mês':' meses')+' (até '+fmtDate(c.data)+')</div>';
+  h+='<div class="cx-upd"><input id="cxg-'+esc(r.id)+'" inputmode="numeric" data-mask="money" placeholder="Valor guardado" aria-label="Atualizar valor guardado"><button class="btn-mini yes" data-act="caixinhaAtualizar" data-id="'+esc(r.id)+'">Atualizar</button></div></div>';
+  return h;
+}
+function cardHTML(it){
+  var r=it.r, info=it.info, ev=info.eventos[0], nv=nivelAlerta(ev.dias,info.avisos,ev.concluido);
+  var h='<div class="reg-card '+(nv==='n'?'':nv)+'"><div class="reg-top"><div><div class="reg-name">'+iconeDe(r,ev)+' '+esc(info.titulo)+'</div><div class="reg-sub">'+esc(ev.texto)+'</div>';
+  h+='<span class="cat-pill">'+esc(r.categoria||'Outros')+'</span>';
+  if(!ev.concluido&&ev.dias>0&&info.avisos.indexOf(ev.dias)>=0) h+='<span class="tag-aviso">🔔 Dia de aviso</span>';
+  h+='</div>'+badgeHTML(ev,info)+'</div>';
+  info.eventos.slice(1,5).forEach(function(e){ h+='<div class="extra-line">↳ '+esc(e.texto)+' • '+esc(labelDias(e.dias))+'</div>'; });
+  if(r.notas) h+='<div class="nota">📝 '+esc(r.notas)+'</div>';
+  h+=caixinhaHTML(r,info);
+  h+='<div class="reg-actions"><button class="reg-action edit" data-act="editar" data-id="'+esc(r.id)+'">✏️ Editar</button>'+
+     '<button class="reg-action alt" data-act="exportarPDF" data-id="'+esc(r.id)+'">📄 PDF</button>'+
+     '<button class="reg-action alt" data-act="exportarICS" data-id="'+esc(r.id)+'">📅 Agenda</button>';
+  if(r.tipo==='aniversario'&&r.telefone) h+='<button class="reg-action alt" data-act="whatsapp" data-id="'+esc(r.id)+'">💬 Parabéns</button>';
+  h+='<button class="reg-action del" data-act="excluir" data-id="'+esc(r.id)+'">🗑️ Excluir</button></div></div>';
+  return h;
+}
+function renderRegistros(){
+  var list=byId('reg-list'), tag=byId('janela-tag');
+  tag.style.display=(janela!==null)?'flex':'none';
+  if(janela!==null) byId('janela-txt').textContent=janela===0?'Mostrando só o que acontece hoje':'Mostrando datas nos próximos '+janela+' dias';
+  if(!registrosCarregados){ list.innerHTML='<div class="empty-state">Carregando...</div>'; return; }
+  var arr=[];
+  registrosCache.forEach(function(r){ var info=safeInfo(r); if(info) arr.push({r:r,info:info}); });
+  if(filtro==='Concluídos') arr=arr.filter(function(x){ return x.info.concluido; });
+  else { arr=arr.filter(function(x){ return !x.info.concluido; }); if(filtro!=='Todos') arr=arr.filter(function(x){ return (x.r.categoria||'Outros')===filtro; }); }
+  if(busca) arr=arr.filter(function(x){ return norm(x.r.nome+' '+relacaoDoRegistro(x.r)).indexOf(norm(busca))>=0; });
+  if(janela!==null) arr=arr.filter(function(x){ return x.info.eventos.some(function(e){ return e.dias>=0&&e.dias<=janela; }); });
+  if(filtro==='Concluídos') arr.sort(function(a,b){ return b.info.dias-a.info.dias; }); else arr.sort(function(a,b){ return a.info.dias-b.info.dias; });
+  if(!arr.length){
+    list.innerHTML='<div class="empty-state">'+(registrosCache.length?'Nenhum registro encontrado com este filtro.':'Nenhum registro salvo ainda.<br>Use a aba Calcular ou a aba Novo.')+'</div>';
+    return;
+  }
+  list.innerHTML=arr.map(cardHTML).join('');
+}
+ACTIONS.caixinhaAtualizar=function(el){
+  var id=el.getAttribute('data-id'), r=getReg(id), inp=byId('cxg-'+id);
+  if(!r||!r.caixinha||!inp) return;
+  if(!onlyDigits(inp.value)){ toast('Digite o valor guardado.'); return; }
+  var cx={valorAlvo:r.caixinha.valorAlvo,guardado:Math.round(parseMoney(inp.value)*100)/100,marco:(r.caixinha.marco==null?null:r.caixinha.marco)};
+  setDoc(docRef(id),{caixinha:cx,atualizadoEm:new Date().toISOString()},{merge:true}).then(function(){ toast('Caixinha atualizada.'); }).catch(function(){ toast('Não foi possível atualizar agora.'); });
+};
+ACTIONS.whatsapp=function(el){
+  var r=getReg(el.getAttribute('data-id')); if(!r||!r.telefone){ toast('Cadastre um telefone nas opções avançadas.'); return; }
+  var tel=onlyDigits(r.telefone), num=(tel.length<=11)?'55'+tel:tel, pn=String(r.nome).split(' ')[0], msg;
+  if(r.entidade==='empresa') msg='Parabéns, '+r.nome+', pelo aniversário! 🎉 Muito sucesso e conquistas pela frente!';
+  else if(r.entidade==='casamento') msg='Parabéns, '+r.nome+', pelas bodas! 💍 Muito amor e felicidade sempre!';
+  else msg='Parabéns, '+pn+'! 🎉 Que este dia seja cheio de alegria, saúde e realizações. Feliz aniversário!';
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank','noopener');
+};
+ACTIONS.exportarICS=function(el){
+  var r=getReg(el.getAttribute('data-id')); if(!r) return;
+  var info=safeInfo(r); if(!info||info.concluido){ toast('Este registro já passou e não tem próximas datas.'); return; }
+  download('fenix-agenda-'+slug(r.nome)+'.ics','text/calendar;charset=utf-8',buildICS([r]));
+};
+ACTIONS.exportarICSTodos=function(){
+  var ativos=registrosCache.filter(function(r){ var i=safeInfo(r); return i&&!i.concluido; });
+  if(!ativos.length){ toast('Não há registros ativos para exportar.'); return; }
+  download('fenix-agenda-datas-e-lembretes.ics','text/calendar;charset=utf-8',buildICS(ativos));
+};
+ACTIONS.exportarPDF=function(el){
+  var r=getReg(el.getAttribute('data-id')); if(!r) return;
+  if(!window.jspdf){ toast('Não foi possível gerar o PDF agora. Verifique a conexão.'); return; }
+  var info=safeInfo(r); if(!info) return;
+  var ev=info.eventos[0], nv=nivelAlerta(ev.dias,info.avisos,ev.concluido);
+  var doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[148,105]});
+  doc.setFillColor(4,18,115); doc.rect(0,0,148,26,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(11); doc.text(pdfTxt('Fênix Datas e Lembretes'),10,12);
+  doc.setFontSize(8); doc.text(pdfTxt('Fênix Soluções Tecnológicas'),10,19);
+  doc.setTextColor(2,7,51); doc.setFontSize(19); doc.text(pdfTxt(doc.splitTextToSize(r.nome,128)[0]),10,40);
+  doc.setFontSize(11); doc.setTextColor(90,95,120); doc.text(pdfTxt(doc.splitTextToSize(relacaoDoRegistro(r)||'',128)[0]||''),10,48);
+  doc.setDrawColor(223,225,238); doc.line(10,53,138,53);
+  doc.setFontSize(11); doc.setTextColor(2,7,51); doc.text(pdfTxt(doc.splitTextToSize(ev.texto,128)[0]),10,62);
+  doc.setFontSize(15); doc.setTextColor(158,138,6); doc.text(pdfTxt(nv==='done'?'Concluido':labelDias(ev.dias)),10,74);
+  doc.setFontSize(9); doc.setTextColor(90,95,120);
+  var y=82; info.eventos.slice(1,3).forEach(function(e){ doc.text(pdfTxt(doc.splitTextToSize('- '+e.texto,128)[0]),10,y); y+=5; });
+  var cx=calcCaixinha(r,info.eventos);
+  if(cx){ doc.text(pdfTxt('Caixinha: '+formatBRL(cx.guardado)+' de '+formatBRL(cx.alvo)+(cx.mensal>0?' - sugestao '+formatBRL(cx.mensal)+'/mes':'')),10,y); y+=5; }
+  doc.setFontSize(8); doc.setTextColor(150,150,160);
+  doc.text(pdfTxt('Categoria: '+(r.categoria||'Outros')+'  |  Gerado em '+fmtDate(new Date())+'  |  v'+APP_VERSION),10,98);
+  doc.save('fenix-'+slug(r.nome)+'.pdf');
+};
+
+/* ---------- Sobre: backup, manual, changelog, compartilhar, push ---------- */
+function manualHTML(){
+  var h='<div class="manual">';
+  MANUAL.forEach(function(s){
+    h+='<h4>'+esc(s.t)+'</h4>'; var ul=false;
+    s.l.forEach(function(x){
+      if(x.charAt(0)==='-'){ if(!ul){ h+='<ul>'; ul=true; } h+='<li>'+esc(x.slice(2))+'</li>'; }
+      else { if(ul){ h+='</ul>'; ul=false; } h+='<p>'+esc(x)+'</p>'; }
+    });
+    if(ul) h+='</ul>';
+  });
+  return h+'</div>';
+}
+function changelogHTML(){
+  return CHANGELOG.map(function(c){
+    return '<div class="cl-v">v'+esc(c.v)+'</div><div class="cl-d">Criada em '+esc(c.criado)+' • modificada em '+esc(c.modificado)+'</div><ul class="cl-list">'+
+      c.itens.map(function(i){ return '<li>'+esc(i)+'</li>'; }).join('')+'</ul>';
+  }).join('');
+}
+function renderSobre(){
+  var url=location.href.split('#')[0].split('?')[0];
+  var texto='Conheça o Fênix Datas e Lembretes: calcule idades e datas e receba lembretes de aniversários, marcos e vencimentos.';
+  var wa='https://wa.me/?text='+encodeURIComponent(texto+' '+url);
+  var mail='mailto:?subject='+encodeURIComponent('Fênix Datas e Lembretes')+'&body='+encodeURIComponent(texto+'\n\n'+url);
+  var h='<div class="card"><h2>Sobre</h2><div class="desc">Fênix Datas e Lembretes v'+APP_VERSION+'</div>';
+  h+='<details><summary>Backup dos dados</summary><div class="det-body"><p class="desc">Guarde uma cópia dos seus registros ou traga registros de outro backup.</p>'+
+     '<div class="share-row"><button class="btn-mini yes" data-act="backupJSON">Exportar backup (JSON)</button><button class="btn-mini" data-act="backupCSV">Exportar planilha (CSV)</button><button class="btn-mini" data-act="backupImport">Importar backup (JSON)</button></div></div></details>';
+  h+='<details><summary>Avisos com o app fechado</summary><div class="det-body"><p class="desc">Receba a notificação no celular mesmo sem abrir o app. Exige a configuração descrita no LEIAME (chave Web Push e Cloud Function). Sem isso, use a Agenda (.ics) em cada registro.</p>'+
+     '<button class="btn-mini yes" data-act="ativarPush">Ativar avisos com o app fechado</button></div></details>';
+  h+='<details data-sec="instalar"><summary>Instalar no celular</summary><div class="det-body"><p class="desc">Instalado, o app abre mais rápido, funciona melhor sem internet e, no iPhone, é necessário para receber avisos.</p>'+
+     '<div id="instalar-ios" class="desc"></div><button class="btn-mini yes" id="btn-instalar" data-act="instalar" style="display:none">Instalar o app</button></div></details>';
+  h+='<details data-sec="manual"><summary>Manual do aplicativo</summary><div class="det-body"><div class="share-row"><button class="btn-mini yes" data-act="manualPDF">Baixar PDF</button><button class="btn-mini" data-act="manualMD">Baixar MD</button></div>'+manualHTML()+'</div></details>';
+  h+='<details><summary>Changelog</summary><div class="det-body">'+changelogHTML()+'</div></details>';
+  h+='<details><summary>Compartilhar o app</summary><div class="det-body"><div class="share-row"><a class="btn-mini yes" style="min-height:44px" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a><a class="btn-mini" style="min-height:44px" href="'+esc(mail)+'">E-mail</a>'+
+     (navigator.share?'<button class="btn-mini" data-act="shareNative">Outros apps</button>':'')+'</div></div></details></div>';
+  h+='<div class="card danger-zone"><h2>Conta e privacidade</h2><div class="desc">Exclui a sua conta e todos os registros guardados na nuvem. Faça um backup antes. Não tem volta.</div>'+
+     '<button class="btn-mini" style="color:#b32424;border-color:#e3b3b3" data-act="excluirConta">Excluir minha conta e meus dados</button></div>';
+  byId('panel-sobre').innerHTML=h;
+  atualizarBotaoInstalar();
+}
+var promptInstalar=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); promptInstalar=e; atualizarBotaoInstalar(); });
+window.addEventListener('appinstalled',function(){ promptInstalar=null; atualizarBotaoInstalar(); toast('App instalado!'); });
+function atualizarBotaoInstalar(){
+  var b=byId('btn-instalar'), t=byId('instalar-ios'); if(!b||!t) return;
+  b.style.display=promptInstalar?'inline-flex':'none';
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent||''), standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  t.textContent=standalone?'O app já está instalado neste aparelho.':(ios?'No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.':(promptInstalar?'':'No menu do navegador, escolha Instalar app ou Adicionar à tela inicial.'));
+}
+ACTIONS.instalar=function(){ if(!promptInstalar) return; promptInstalar.prompt(); promptInstalar=null; atualizarBotaoInstalar(); };
+ACTIONS.excluirConta=function(){
+  openModal('<h3>Excluir minha conta e meus dados</h3><p>Isso apaga <b>todos os seus registros</b>, os aparelhos cadastrados para aviso e a sua conta. Não é possível desfazer. Se quiser guardar uma cópia, cancele e use o backup em Sobre.</p>'+
+    '<div class="field"><label for="conta-senha">Sua senha atual</label><input id="conta-senha" type="password" autocomplete="current-password"></div>'+
+    '<div class="field"><label for="conta-confirm">Para confirmar, digite APAGAR</label><input id="conta-confirm" autocomplete="off" placeholder="APAGAR"></div>'+
+    '<div class="error" id="conta-err" role="alert"></div>'+
+    '<div class="form-btns"><button class="calc small danger" id="conta-btn" disabled data-act="excluirContaConfirm">Excluir tudo</button><button class="btn-mini" data-act="fecharModal">Cancelar</button></div>');
+};
+ACTIONS.excluirContaConfirm=function(){
+  var u=currentUser, btn=byId('conta-btn'), erroEl=byId('conta-err'); if(!u) return;
+  btn.disabled=true; erroEl.classList.remove('show');
+  var cred=EmailAuthProvider.credential(u.email,byId('conta-senha').value);
+  function apagar(snap){ return Promise.all(snap.docs.map(function(d){ return deleteDoc(d.ref); })); }
+  reauthenticateWithCredential(u,cred)
+    .then(function(){ return getDocs(colRef()); }).then(apagar)
+    .then(function(){ return deleteUser(u); })
+    .then(function(){ closeModal(true); dirty={}; mostrarMsg('login-ok','Sua conta e todos os seus dados foram excluídos.'); })
+    .catch(function(e){
+      var c=e&&e.code; btn.disabled=false;
+      erroEl.textContent=(c==='auth/wrong-password'||c==='auth/invalid-credential')?'Senha incorreta.':(c==='auth/network-request-failed'?'Sem conexão. Tente novamente.':'Não foi possível excluir agora. Nada foi apagado por completo; tente novamente.');
+      erroEl.classList.add('show');
+    });
+};
+ACTIONS.shareNative=function(){ navigator.share({title:'Fênix Datas e Lembretes',text:'Calcule idades e datas e receba lembretes de aniversários e vencimentos.',url:location.href.split('#')[0]}).catch(function(){}); };
+ACTIONS.manualPDF=function(){
+  if(!window.jspdf){ toast('Não foi possível gerar o PDF agora. Verifique a conexão.'); return; }
+  gerarManualPDF(window.jspdf.jsPDF,APP_VERSION).save('fenix-datas-lembretes-manual-v'+APP_VERSION+'.pdf');
+};
+ACTIONS.manualMD=function(){ download('fenix-datas-lembretes-manual-v'+APP_VERSION+'.md','text/markdown;charset=utf-8',manualMD(APP_VERSION)); };
+ACTIONS.backupJSON=function(){
+  var payload={app:'Fênix Datas e Lembretes',versao:APP_VERSION,exportadoEm:new Date().toISOString(),registros:registrosCache.map(removerId)};
+  download('fenix-datas-lembretes-backup-'+hojeISO()+'.json','application/json;charset=utf-8',JSON.stringify(payload,null,2));
+};
+ACTIONS.backupCSV=function(){ download('fenix-datas-lembretes-planilha-'+hojeISO()+'.csv','text/csv;charset=utf-8',buildCSV(registrosCache)); };
+ACTIONS.backupImport=function(){ byId('import-file').click(); };
+function importarArquivo(file){
+  if(!file) return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var data; try { data=JSON.parse(fr.result); } catch(e){ toast('Arquivo inválido: não é um backup em JSON.'); return; }
+    var arr=Array.isArray(data)?data:(data&&data.registros);
+    if(!Array.isArray(arr)){ toast('Arquivo inválido: não encontrei a lista de registros.'); return; }
+    if(arr.length>500){ toast('O arquivo tem mais de 500 registros. Divida o backup.'); return; }
+    var chaves={}; registrosCache.forEach(function(r){ try{ chaves[recordKey(r)]=true; }catch(e){} });
+    var novos=0, dup=0, inval=0, exced=0, cap=Math.max(0,MAX_REGISTROS-registrosCache.length);
+    arr.forEach(function(item){
+      var res; try { res=valuesToObject(recordToValues(item)); } catch(e){ res={ok:false}; }
+      if(!res.ok){ inval++; return; }
+      var k=recordKey(res.obj); if(chaves[k]){ dup++; return; }
+      if(novos>=cap){ exced++; return; }
+      chaves[k]=true; novos++;
+      var agora=new Date().toISOString();
+      res.obj.criadoEm=(typeof item.criadoEm==='string')?item.criadoEm:agora; res.obj.atualizadoEm=agora;
+      setDoc(docRef(novoId()),res.obj).catch(function(err){ console.error(err); });
+    });
+    toast(novos+' importados, '+dup+' já existiam, '+inval+' ignorados'+(exced?', '+exced+' não couberam no limite de '+MAX_REGISTROS:'')+'.');
+  };
+  fr.onerror=function(){ toast('Não foi possível ler o arquivo.'); };
+  fr.readAsText(file);
+}
+ACTIONS.ativarPush=function(){
+  if(!VAPID_KEY){ alert('O envio de avisos com o app fechado ainda não foi configurado. Siga o passo a passo do arquivo LEIAME.'); return; }
+  if(!('serviceWorker' in navigator)||!('Notification' in window)){ alert('Este navegador não suporta avisos com o app fechado.'); return; }
+  var mod;
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted') throw new Error('permissao');
+    return import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+  }).then(function(m){
+    mod=m; return mod.isSupported();
+  }).then(function(ok){
+    if(!ok) throw new Error('nao-suportado');
+    return navigator.serviceWorker.register('sw.js').then(function(reg){ return navigator.serviceWorker.ready.then(function(){ return reg; }); });
+  }).then(function(reg){
+    return mod.getToken(mod.getMessaging(fbApp),{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+  }).then(function(token){
+    if(!token) throw new Error('sem-token');
+    return setDoc(doc(db,'dados_pessoais',currentUser.uid,APP_ID,PREF_DISP+token),{token:token,plataforma:(navigator.userAgent||'').slice(0,120),atualizadoEm:new Date().toISOString()});
+  }).then(function(){ toast('Pronto! Este aparelho receberá os avisos com o app fechado.'); })
+  .catch(function(err){
+    console.error(err);
+    toast(err&&err.message==='permissao'?'Permissão de notificação não concedida.':'Não foi possível ativar os avisos neste aparelho.');
+  });
+};
+
+/* ---------- notificações locais (app aberto) ---------- */
+ACTIONS.ativarNotificacoes=function(){
+  if(!('Notification' in window)){ alert('Este navegador não suporta notificações.'); return; }
+  Notification.requestPermission().then(function(perm){
+    var b=byId('notif-btn');
+    if(perm==='granted'){ b.textContent='🔔 Avisos ativos'; b.classList.add('on'); checkNotifications(); }
+    else toast('Permissão de notificação não concedida.');
+  });
+};
+function checkNotifications(){
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  registrosCache.forEach(function(r){
+    var res; try { res=eventosParaAvisar(r); } catch(e){ return; }
+    res.eventos.forEach(function(e){
+      var key='fenix_notif_'+r.id+'_'+e.kind+(e.idade||'')+'_'+e.dias+'_'+hojeISO();
+      try { if(sessionStorage.getItem(key)) return; sessionStorage.setItem(key,'1'); } catch(x){}
+      try { new Notification('Fênix Datas e Lembretes',{body:res.info.titulo+' — '+e.texto+(e.dias===0?' (hoje)':' (em '+e.dias+' dia(s))')}); } catch(x){}
+    });
+  });
+}
+
+/* ---------- renderização geral e eventos ---------- */
+function renderAll(){
+  var c=byId('reg-count'), n=registrosCache.length;
+  c.style.display=n?'flex':'none'; c.textContent=n;
+  if(byId('panel-inicio').style.display!=='none') renderInicio();
+  if(byId('panel-registros').style.display!=='none') renderRegistros();
+  checkNotifications();
+}
+document.addEventListener('click',function(e){
+  if(!(e.target.closest&&e.target.closest('.menu-wrap'))) fecharMenu();
+  var el=e.target.closest&&e.target.closest('[data-act]'); if(!el) return;
+  var fn=ACTIONS[el.getAttribute('data-act')]; if(fn) fn(el,e);
+  if(el.classList.contains('am-item')) fecharMenu();
+  if(e.target.id==='modal-root') closeModal(false);
+});
+document.addEventListener('input',function(e){
+  var el=e.target, mk=el.getAttribute&&el.getAttribute('data-mask');
+  if(mk) applyMask(el,mk);
+  if(el.classList&&el.classList.contains('f-marcos')) refreshCaixinhaOptions(el.getAttribute('data-prefix'));
+  if(el.id==='del-confirm'){ byId('del-btn').disabled=(el.value.trim().toUpperCase()!=='APAGAR'); }
+  if(el.id==='conta-confirm'||el.id==='conta-senha'){ byId('conta-btn').disabled=!(byId('conta-confirm').value.trim().toUpperCase()==='APAGAR'&&byId('conta-senha').value); }
+  if(el.id==='busca'){ busca=el.value; renderRegistros(); }
+  markDirty(el);
+});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.classList&&el.classList.contains('f-tipo')) applyFormTipo(el.getAttribute('data-prefix'));
+  if(el.id==='import-file'){ importarArquivo(el.files&&el.files[0]); el.value=''; }
+  markDirty(el);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){ fecharMenu(); }
+  if(e.key==='Escape'&&byId('modal-root').style.display==='flex') closeModal(false);
+  if(e.key==='Tab'&&byId('modal-root').style.display==='flex'){
+    var f=byId('modal-body').querySelectorAll('button:not([disabled]),input,select,a[href]');
+    if(f.length){ var first=f[0], last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); } }
+  }
+  if(e.key==='Enter'&&(e.target.id==='login-senha'||e.target.id==='login-email')) ACTIONS.login();
+  if(e.key==='Enter'&&e.target.id==='cad-senha2') ACTIONS.cadastro();
+});
+byId('modal-root').addEventListener('click',function(e){ if(e.target===byId('modal-root')) closeModal(false); });
+
+/* ---------- início ---------- */
+byId('hdr-ver').textContent='v'+APP_VERSION+' • Fênix Soluções Tecnológicas';
+byId('rodape').innerHTML=new Date().getFullYear()+' <a href="https://wa.me/5579999680880" target="_blank" rel="noopener">&lt;Cristiano Fênix/&gt;</a> | <a href="https://www.instagram.com/fenixsolucoestecnologicas" target="_blank" rel="noopener">© Fênix Soluções Tecnológicas</a><br>Fênix Datas e Lembretes v'+APP_VERSION;
+byId('novo-form').innerHTML=buildForm('novo',{tipoUI:'pessoa'},'new'); afterFormRender('novo');
+renderSobre();
+setInterval(checkNotifications,30*60*1000);
+document.querySelectorAll('.result').forEach(function(e){ e.setAttribute('aria-live','polite'); });
+document.querySelectorAll('.error,.auth-error').forEach(function(e){ e.setAttribute('role','alert'); });
+if(ICON_B64){ byId('sp-logo').innerHTML='<img alt="" src="'+ICON_B64+'">'; document.querySelector('header .logo').innerHTML='<img alt="" style="width:100%;height:100%" src="'+ICON_B64+'">'; }
+setTimeout(esconderSplash,1200);
+if('serviceWorker' in navigator&&location.protocol==='https:'){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
 </script>
-
 </body>
 </html>
