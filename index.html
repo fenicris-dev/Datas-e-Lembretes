@@ -770,6 +770,10 @@ function removerId(r){ var c={}; for(var k in r){ if(k!=='id') c[k]=r[k]; } retu
 
 /* ===== CONTEÚDO (manual e changelog) — compartilhado entre o app e a geração dos arquivos MD/PDF ===== */
 var CHANGELOG = [
+  { v:'1.9', criado:'26/12/2026', modificado:'26/12/2026', itens:[
+    'Correção: quando o Firebase recusa gravar (por exemplo, regras do Firestore ainda não atualizadas), o app agora mostra uma janela com o motivo real e diz que NADA foi gravado, em vez de um aviso rápido que sumia e deixava parecer que tinha salvo.',
+    'O mesmo vale para falhas ao editar, excluir e ao ler os registros.'
+  ]},
   { v:'1.8', criado:'26/12/2026', modificado:'26/12/2026', itens:[
     'Esqueci minha senha: a mensagem agora diz para qual e-mail o pedido foi enviado e lembra de conferir o spam e a aba Promoções.',
     'Se o e-mail não tiver conta neste app, o aviso explica e indica Criar conta (cada app Fênix tem o seu próprio cadastro).',
@@ -963,7 +967,7 @@ function gerarManualPDF(JsPDF,versao){
 
 
 /* ===================== APP ===================== */
-var APP_VERSION = '1.8';
+var APP_VERSION = '1.9';
 /* Caminho dos dados no Firestore: dados_pessoais/{uid}/{APP_ID}/registro__{id} e dispositivo__{token} */
 var APP_ID = 'datas-lembretes';
 var PREF_REG = 'registro__', PREF_DISP = 'dispositivo__';
@@ -1185,15 +1189,31 @@ function migrarCaminhoAntigo(uid){
     if(q[0]>0) toast(q[0]+(q[0]===1?' registro foi trazido':' registros foram trazidos')+' do endereço antigo.');
   }).catch(function(e){ console.warn('Migração do caminho antigo adiada:',e&&e.code); });
 }
+/* Falha de gravação/sincronização: mostra o motivo REAL em uma janela (o toast some rápido e o usuário achava que tinha salvo). */
+function falhaBanco(err,acao){
+  console.error(err);
+  var c=err&&err.code?String(err.code):'';
+  var motivo;
+  if(c==='permission-denied'||c==='firestore/permission-denied'){
+    motivo='O Firebase <b>recusou</b> a operação (permission-denied). Quase sempre é porque as <b>regras do Firestore</b> ainda não foram atualizadas para o novo caminho da v1.7. No Firebase Console > Firestore Database > Regras, publique o conteúdo do arquivo <b>firestore.rules</b> que acompanha o app (compare antes com as regras atuais) e tente de novo.';
+  } else if(c==='unauthenticated'){
+    motivo='Sua sessão expirou. Saia e entre de novo na conta.';
+  } else if(c==='resource-exhausted'||c==='quota-exceeded'){
+    motivo='A cota do Firebase foi excedida. Tente novamente mais tarde.';
+  } else {
+    motivo='Não foi possível concluir a operação agora.'+(c?' (código: '+esc(c)+')':'')+' Verifique a internet e tente de novo.';
+  }
+  openModal('<h3>Não foi possível '+esc(acao)+'</h3><p>'+motivo+'</p><p class="desc"><b>Nada foi gravado.</b> Se você acabou de preencher o formulário, refaça o cadastro depois de corrigir.</p><div class="form-btns"><button class="calc small" data-act="fecharModal">Entendi</button></div>');
+  var c1=byId('novo-conf'); if(c1) c1.classList.remove('show');
+}
 function subscribeRegistros(){
   if(unsubscribeRegistros){ unsubscribeRegistros(); unsubscribeRegistros=null; }
   unsubscribeRegistros=onSnapshot(colRef(),{includeMetadataChanges:true},function(snap){
     registrosCache=snap.docs.filter(function(d){ return d.id.indexOf(PREF_REG)===0; }).map(function(d){ var x=d.data(); x.id=d.id.slice(PREF_REG.length); return x; });
     registrosCarregados=true; atualizarConn(snap.metadata); renderAll();
   },function(err){
-    console.error('Erro ao sincronizar:',err);
     registrosCarregados=true; renderAll();
-    toast('Não foi possível sincronizar agora. Os dados guardados no aparelho continuam disponíveis.');
+    falhaBanco(err,'ler seus registros');
   });
 }
 
@@ -1271,10 +1291,10 @@ ACTIONS.formSave=function(el){
   obj.atualizadoEm=agora;
   if(modo==='edit'){
     var orig=getReg(id); obj.criadoEm=(orig&&orig.criadoEm)||agora;
-    setDoc(docRef(id),obj).catch(function(err){ console.error(err); toast('Não foi possível salvar a alteração. Tente novamente.'); });
+    setDoc(docRef(id),obj).catch(function(err){ falhaBanco(err,'salvar a alteração'); });
   } else {
     obj.criadoEm=agora;
-    setDoc(docRef(novoId()),obj).catch(function(err){ console.error(err); toast('Não foi possível salvar o registro. Tente novamente.'); });
+    setDoc(docRef(novoId()),obj).catch(function(err){ falhaBanco(err,'salvar o registro'); });
   }
   dirty[prefix]=false;
   afterSave(prefix,modo);
@@ -1304,7 +1324,7 @@ ACTIONS.excluir=function(el){
 ACTIONS.excluirConfirm=function(el){
   var id=el.getAttribute('data-id'), r=getReg(id); if(!r) return;
   var backup=removerId(r);
-  deleteDoc(docRef(id)).catch(function(err){ console.error(err); toast('Não foi possível excluir. Tente novamente.'); });
+  deleteDoc(docRef(id)).catch(function(err){ falhaBanco(err,'excluir o registro'); });
   closeModal(true);
   toast('Registro excluído.','Desfazer',function(){
     setDoc(docRef(id),backup).then(function(){ toast('Registro restaurado.'); }).catch(function(){ toast('Não foi possível restaurar.'); });
