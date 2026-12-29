@@ -1,5 +1,5 @@
-/* Fênix Datas e Lembretes — service worker único (v1.9): abre sem internet + avisos com o app fechado */
-var VERSAO_CACHE = 'fenix-datas-v1.9';
+/* Fênix Datas e Lembretes — service worker único (v2.0): abre sem internet + avisos com o app fechado */
+var VERSAO_CACHE = 'fenix-datas-v2.0';
 var MESMA_ORIGEM_FIXOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 var HOSTS_CACHEAVEIS = ['www.gstatic.com', 'cdnjs.cloudflare.com'];
 

@@ -64,7 +64,16 @@
   .field{margin-bottom:12px;}
   label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:5px;}
   input,select{width:100%;padding:0 12px;border:1.5px solid #dfe1ee;border-radius:8px;font-size:14px;color:#000;background:#fbfbfe;}
-  input:focus,select:focus{outline:none;border-color:var(--blue);}
+  textarea{width:100%;padding:10px 12px;border:1.5px solid #dfe1ee;border-radius:8px;font-size:14px;color:#000;background:#fbfbfe;font-family:inherit;resize:vertical;min-height:88px;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);}
+  .lista-card{margin-top:8px;font-size:12.5px;color:#020733;}
+  .lista-card .lc-top{font-weight:700;margin-bottom:4px;}
+  .chk{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;border-radius:6px;padding:0 4px;min-height:44px;font-size:13px;color:#020733;cursor:pointer;}
+  .chk:hover{background:#f3f4f9;}
+  .chk .box{flex:0 0 22px;width:22px;height:22px;border:2px solid #0076CE;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#fff;}
+  .chk[aria-pressed="true"] .box{background:#0076CE;}
+  .chk[aria-pressed="true"] .txt{text-decoration:line-through;color:#5a5f78;}
+  .info-line{font-size:12px;color:#5a5f78;margin-top:4px;word-break:break-word;}
   .row{display:flex;gap:10px;}
   .row .field{flex:1;}
   button.calc{width:100%;border:none;border-radius:9px;background:var(--btn);color:#fff;font-weight:700;font-size:14.5px;cursor:pointer;margin-top:4px;}
@@ -358,7 +367,7 @@
   <section id="panel-novo" style="display:none">
     <div class="card">
       <h2>Novo registro</h2>
-      <div class="desc">Cadastre pessoas, empresas, casamentos, eventos e vencimentos com avisos e caixinha.</div>
+      <div class="desc">Cadastre pessoas, empresas, casamentos, programações (viagem, acampamento, trilha), compromissos que se repetem, retornos de contato, contagens, eventos e vencimentos, com avisos.</div>
       <div id="novo-form"></div>
       <div class="save-confirm" id="novo-conf"></div>
     </div>
@@ -368,7 +377,7 @@
   <section id="panel-registros" style="display:none">
     <div class="card">
       <h2>Registros</h2>
-      <div class="desc">Contagem regressiva de aniversários, marcos, vencimentos e eventos.</div>
+      <div class="desc">Contagem regressiva de aniversários, marcos, programações, compromissos e vencimentos.</div>
       <div class="filter-chips" id="filter-chips">
         <button class="chip active" data-act="setFiltro" data-cat="Todos">Todos</button>
         <button class="chip" data-act="setFiltro" data-cat="Família">Família</button>
@@ -402,6 +411,12 @@ import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, 
 /* ===== NÚCLEO PURO — sem DOM e sem Firebase (usado no app e na Cloud Function) ===== */
 var DEFAULT_AVISOS = [10,5,3,1,0];
 var CATEGORIAS = ['Família','Amigos','Empresa','Outros'];
+var SUBTIPOS = {viagem:'Viagem',acampamento:'Acampamento',trilha:'Trilha',evento:'Evento',reuniao:'Reunião',consulta:'Consulta',curso:'Curso',outro:'Outro'};
+var ICONES_SUBTIPO = {viagem:'✈️',acampamento:'⛺',trilha:'🥾',evento:'🎪',reuniao:'👥',consulta:'🩺',curso:'🎓',outro:'📍'};
+var UNIDADES = {dias:'dia',semanas:'semana',meses:'mês',anos:'ano'};
+var TIPOS_REGISTRO = ['aniversario','meta','vencimento','programacao','compromisso','retorno','contagem'];
+var DEFAULT_AVISOS_TIPO = {programacao:[30,7,1,0],compromisso:[3,1,0],retorno:[1,0],contagem:[7,1,0]};
+var MAX_ITENS_LISTA = 40;
 var BODAS = {1:'Papel',2:'Algodão',3:'Couro',5:'Madeira',10:'Estanho',15:'Cristal',20:'Porcelana',25:'Prata',30:'Pérola',35:'Coral',40:'Rubi',45:'Safira',50:'Ouro',55:'Esmeralda',60:'Diamante'};
 
 /* ---------- datas ---------- */
@@ -436,6 +451,39 @@ function proximaMensal(dia,ref){
   if(c<ref){ m++; if(m>12){ m=1; y++; } c=new Date(y,m-1,Math.min(dia,diasNoMes(m,y))); }
   return c;
 }
+function addDias(dt,n){ return new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+n); }
+function addMeses(base,n){
+  var t=base.getMonth()+n, y=base.getFullYear()+Math.floor(t/12), m=((t%12)+12)%12;
+  var dia=Math.min(base.getDate(),new Date(y,m+1,0).getDate());
+  return new Date(y,m,dia);
+}
+/* k-ésima ocorrência de um compromisso: base + k*n unidades */
+function ocorrenciaCompromisso(base,n,unidade,k){
+  if(unidade==='dias') return addDias(base,k*n);
+  if(unidade==='semanas') return addDias(base,k*n*7);
+  if(unidade==='meses') return addMeses(base,k*n);
+  var d=ocorrencia(base.getDate(),base.getMonth()+1,base.getFullYear()+k*n);
+  return d;
+}
+function proximaCompromisso(base,n,unidade,ref){
+  if(base>=ref) return base;
+  var k=1, lim=0;
+  if(unidade==='dias'||unidade==='semanas'){
+    var passo=n*(unidade==='semanas'?7:1);
+    k=Math.max(1,Math.ceil(daysBetween(base,ref)/passo));
+  } else {
+    var meses=(ref.getFullYear()-base.getFullYear())*12+(ref.getMonth()-base.getMonth());
+    k=Math.max(1,Math.floor(meses/(n*(unidade==='anos'?12:1)))-1);
+  }
+  while(ocorrenciaCompromisso(base,n,unidade,k)<ref && lim++<5000) k++;
+  return ocorrenciaCompromisso(base,n,unidade,k);
+}
+function textoIntervalo(n,unidade){
+  var u=UNIDADES[unidade]||'dia';
+  if(n===1) return 'todo '+(unidade==='semanas'?'a semana':(unidade==='dias'?'dia':(unidade==='meses'?'mês':'ano')));
+  var pl=unidade==='meses'?'meses':(u+'s');
+  return 'a cada '+n+' '+pl;
+}
 function idadeNaData(n,dt){
   var y=dt.getFullYear()-n.y;
   if(dt<ocorrencia(n.d,n.m,dt.getFullYear())) y--;
@@ -454,6 +502,32 @@ function maskDiaMes(s){
   var d=onlyDigits(s).slice(0,4), out=d.slice(0,2);
   if(d.length>2) out+='/'+d.slice(2,4);
   return out;
+}
+function maskHora(s){
+  var d=onlyDigits(s).slice(0,4), out=d.slice(0,2);
+  if(d.length>2) out+=':'+d.slice(2);
+  return out;
+}
+function parseHora(s){
+  var m=String(s||'').trim().match(/^(\d{2}):(\d{2})$/);
+  if(!m||+m[1]>23||+m[2]>59) return null;
+  return m[0];
+}
+/* Lista (checklist / ideias de presente): uma linha por item; "[x] " no começo marca como feito */
+function parseLista(txt){
+  var out=[], linhas=String(txt==null?'':txt).split(/\r?\n/);
+  for(var i=0;i<linhas.length;i++){
+    var l=linhas[i].trim(); if(!l) continue;
+    var ok=false, mm=l.match(/^\[(x|X)\]\s*(.*)$/);
+    if(mm){ ok=true; l=mm[2].trim(); } else { mm=l.match(/^\[\s?\]\s*(.*)$/); if(mm) l=mm[1].trim(); }
+    if(!l) continue;
+    if(l.length>80) return null;
+    out.push({t:l,ok:ok});
+  }
+  return out.length>MAX_ITENS_LISTA?null:out;
+}
+function listaParaTexto(arr){
+  return (arr||[]).map(function(x){ return (x.ok?'[x] ':'')+x.t; }).join('\n');
 }
 function maskPhone(s){
   var d=onlyDigits(s).slice(0,11), n=d.length;
@@ -558,6 +632,52 @@ function eventosDoRegistro(r,ref){
     ev.push({kind:'principal', idade:null, data:dt, dias:dias, concluido:(rec==='unica'&&dias<0),
       texto:(dias<0?'Venceu':'Vence')+' em '+fmtDate(dt)+suf});
   }
+  else if(r.tipo==='programacao'){
+    var ini=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo);
+    var fim=(r.fimAno)?new Date(r.fimAno,r.fimMes-1,r.fimDia):ini;
+    if(fim<ini) fim=ini;
+    var total=daysBetween(ini,fim)+1, hora=r.hora?(' às '+r.hora):'';
+    var periodo=total>1?('de '+fmtDate(ini)+' a '+fmtDate(fim)+' ('+total+' dias)'):('em '+fmtDate(ini)+hora);
+    var sub=SUBTIPOS[r.subtipo]||'Programação';
+    var e;
+    if(ref<ini){
+      e={kind:'principal',idade:null,data:ini,dias:daysBetween(ref,ini),concluido:false,fim:fim,texto:sub+' '+periodo+(total>1?hora:'')};
+    } else if(ref<=fim){
+      var k=daysBetween(ini,ref)+1;
+      e={kind:'principal',idade:null,data:ini,dias:0,concluido:false,fim:fim,andamento:{dia:k,total:total},semAviso:(k>1),
+         texto:'Em andamento: dia '+k+' de '+total+' (até '+fmtDate(fim)+')'};
+    } else {
+      e={kind:'principal',idade:null,data:ini,dias:daysBetween(ref,ini),concluido:true,fim:fim,texto:sub+' terminou em '+fmtDate(fim)};
+    }
+    ev.push(e);
+  } else if(r.tipo==='compromisso'){
+    base=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo);
+    var n=r.intervalo||1, un=r.unidade||'meses';
+    var ult=r.ultimaAno?new Date(r.ultimaAno,r.ultimaMes-1,r.ultimaDia):null;
+    if(ult&&ult>=base) dt=proximaCompromisso(ocorrenciaCompromisso(ult,n,un,1),n,un,ref);
+    else { ult=null; dt=proximaCompromisso(base,n,un,ref); }
+    dias=daysBetween(ref,dt);
+    ev.push({kind:'principal',idade:null,data:dt,dias:dias,concluido:false,
+      texto:'Próxima vez em '+fmtDate(dt)+' • '+textoIntervalo(n,un)+(ult?' • última vez em '+fmtDate(ult):'')});
+  } else if(r.tipo==='retorno'){
+    dt=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo); dias=daysBetween(ref,dt);
+    var feito=!!r.feito;
+    ev.push({kind:'principal',idade:null,data:dt,dias:dias,concluido:feito||dias<0,
+      texto:feito?'Retorno feito':((dias<0?'Passou da data de retorno em ':'Retornar em ')+fmtDate(dt))});
+  } else if(r.tipo==='contagem'){
+    var ini2=new Date(r.anoAlvo,r.mesAlvo-1,r.diaAlvo), dec=daysBetween(ini2,ref);
+    var cand=[], marcosD=(r.marcos||[]).slice();
+    marcosD.forEach(function(m){
+      var d2=addDias(ini2,m), dd=daysBetween(ref,d2);
+      if(dd>=0) cand.push({kind:'marco',idade:m,data:d2,dias:dd,concluido:false,texto:'🏁 '+m+' dias em '+fmtDate(d2)});
+    });
+    var ka=Math.max(1,ref.getFullYear()-ini2.getFullYear()-1), d3;
+    for(;;ka++){ d3=ocorrencia(ini2.getDate(),ini2.getMonth()+1,ini2.getFullYear()+ka); if(daysBetween(ref,d3)>=0) break; }
+    cand.push({kind:'ano',idade:ka,data:d3,dias:daysBetween(ref,d3),concluido:false,texto:'🏁 '+ka+(ka===1?' ano':' anos')+' em '+fmtDate(d3)});
+    cand.sort(function(a,b){ return a.dias-b.dias; });
+    cand[0].texto+=' • hoje: '+dec+(dec===1?' dia':' dias')+' desde '+fmtDate(ini2);
+    ev=cand;
+  }
   ev.sort(function(a,b){ return a.dias-b.dias; });
   return ev;
 }
@@ -568,12 +688,12 @@ function infoRegistro(r,ref){
   return {
     eventos:ev, principal:ev[0], dias:ev[0].dias, concluido:!!ev[0].concluido,
     titulo:tituloRegistro(r),
-    avisos:(r.avisos&&r.avisos.length)?r.avisos:DEFAULT_AVISOS
+    avisos:(r.avisos&&r.avisos.length)?r.avisos:(DEFAULT_AVISOS_TIPO[r.tipo]||DEFAULT_AVISOS)
   };
 }
 function eventosParaAvisar(r,ref){
   var info=infoRegistro(r,ref), out=[];
-  info.eventos.forEach(function(e){ if(!e.concluido && info.avisos.indexOf(e.dias)>=0) out.push(e); });
+  info.eventos.forEach(function(e){ if(!e.concluido && info.avisos.indexOf(e.dias)>=0 && !e.semAviso) out.push(e); });
   return {info:info, eventos:out};
 }
 function nivelAlerta(dias,avisos,concluido){
@@ -617,8 +737,20 @@ function recordToValues(r){
     data:dt,
     recorrencia:r.recorrencia||'unica',
     marcos:(r.marcos||[]).join(', '),
+    feito:!!r.feito,
     idadeAlvo:(r.idadeAlvo!=null)?String(r.idadeAlvo):'',
-    avisos:((r.avisos&&r.avisos.length)?r.avisos:DEFAULT_AVISOS).join(', '),
+    avisos:((r.avisos&&r.avisos.length)?r.avisos:(DEFAULT_AVISOS_TIPO[r.tipo]||DEFAULT_AVISOS)).join(', '),
+    subtipo:r.subtipo||'viagem',
+    fim:r.fimAno?fmt(r.fimDia,r.fimMes,r.fimAno):'',
+    hora:r.hora||'',
+    local:r.local||'',
+    participantes:r.participantes||'',
+    orcamento:r.orcamento>0?formatBRL(r.orcamento):'',
+    gasto:r.gasto>0?formatBRL(r.gasto):'',
+    intervalo:r.intervalo!=null?String(r.intervalo):'1',
+    unidade:r.unidade||'meses',
+    ultima:r.ultimaAno?fmt(r.ultimaDia,r.ultimaMes,r.ultimaAno):'',
+    lista:listaParaTexto(r.tipo==='programacao'?r.checklist:r.presentes),
     categoria:r.categoria||'Outros',
     telefone:maskPhone(r.telefone||''),
     notas:r.notas||'',
@@ -630,7 +762,8 @@ function recordToValues(r){
 function valuesToObject(v){
   var tipoUI=v.tipoUI;
   var aniv=(tipoUI==='pessoa'||tipoUI==='empresa'||tipoUI==='casamento');
-  if(!aniv && tipoUI!=='meta' && tipoUI!=='vencimento') return {ok:false,msg:'Escolha o tipo do registro.'};
+  var NOVOS=['programacao','compromisso','retorno','contagem'];
+  if(!aniv && tipoUI!=='meta' && tipoUI!=='vencimento' && NOVOS.indexOf(tipoUI)<0) return {ok:false,msg:'Escolha o tipo do registro.'};
   var nome=String(v.nome||'').trim();
   if(!nome) return {ok:false,msg:'Informe o nome.'};
   if(nome.length>120) return {ok:false,msg:'O nome pode ter no máximo 120 caracteres.'};
@@ -640,12 +773,15 @@ function valuesToObject(v){
   if(aniv){
     if(dt.y<1800) return {ok:false,msg:'O ano precisa ser 1800 ou maior.'};
     if(new Date(dt.y,dt.m-1,dt.d)>hojeZero()) return {ok:false,msg:'A data não pode estar no futuro.'};
+  } else if(tipoUI==='contagem'){
+    if(dt.y<1900) return {ok:false,msg:'O ano precisa ser 1900 ou maior.'};
+    if(new Date(dt.y,dt.m-1,dt.d)>hojeZero()) return {ok:false,msg:'A data de início da contagem não pode estar no futuro.'};
   } else if(dt.y<1900||dt.y>2200){
     return {ok:false,msg:'O ano precisa estar entre 1900 e 2200.'};
   }
   var avisos=parseIntList(v.avisos,0,730,8);
   if(avisos===null) return {ok:false,msg:'Avisos: use dias de 0 a 730 separados por vírgula (máximo 8).'};
-  if(!avisos.length) avisos=DEFAULT_AVISOS.slice();
+  if(!avisos.length) avisos=(DEFAULT_AVISOS_TIPO[tipoUI]||DEFAULT_AVISOS).slice();
   avisos.sort(function(a,b){ return b-a; });
   var cat=CATEGORIAS.indexOf(v.categoria)>=0?v.categoria:'Outros';
   var notas=String(v.notas||'').trim().slice(0,300);
@@ -661,6 +797,54 @@ function valuesToObject(v){
     obj.parentesco=rel||'Não informado';
     obj.dia=dt.d; obj.mes=dt.m; obj.ano=dt.y; obj.marcos=marcos;
     if(tel) obj.telefone=tel;
+    var pres=parseLista(v.lista);
+    if(pres===null) return {ok:false,msg:'Ideias de presente: no máximo '+MAX_ITENS_LISTA+' itens, com até 80 caracteres cada.'};
+    if(pres.length) obj.presentes=pres;
+  } else if(tipoUI==='programacao'){
+    obj.tipo='programacao'; obj.motivo=rel||'Não informado';
+    obj.subtipo=SUBTIPOS[v.subtipo]?v.subtipo:'outro';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y;
+    var fimTxt=String(v.fim||'').trim();
+    if(fimTxt){
+      var fd=parseDataBR(fimTxt);
+      if(!fd) return {ok:false,msg:'Data de término inválida. Use dd/mm/aaaa, com o ano de 4 dígitos.'};
+      if(new Date(fd.y,fd.m-1,fd.d)<new Date(dt.y,dt.m-1,dt.d)) return {ok:false,msg:'O término não pode ser antes do início.'};
+      if(daysBetween(new Date(dt.y,dt.m-1,dt.d),new Date(fd.y,fd.m-1,fd.d))>365) return {ok:false,msg:'A programação pode durar no máximo 366 dias.'};
+      if(fd.y!==dt.y||fd.m!==dt.m||fd.d!==dt.d){ obj.fimDia=fd.d; obj.fimMes=fd.m; obj.fimAno=fd.y; }
+    }
+    var hTxt=String(v.hora||'').trim();
+    if(hTxt){ var hh=parseHora(hTxt); if(!hh) return {ok:false,msg:'Horário inválido. Use hh:mm (ex.: 07:30).'}; obj.hora=hh; }
+    var loc=String(v.local||'').trim().slice(0,120); if(loc) obj.local=loc;
+    var part=String(v.participantes||'').trim().slice(0,120); if(part) obj.participantes=part;
+    var orc=parseMoney(v.orcamento), gas=parseMoney(v.gasto);
+    if(orc>0) obj.orcamento=Math.round(orc*100)/100;
+    if(gas>0) obj.gasto=Math.round(gas*100)/100;
+    var chk=parseLista(v.lista);
+    if(chk===null) return {ok:false,msg:'Checklist: no máximo '+MAX_ITENS_LISTA+' itens, com até 80 caracteres cada.'};
+    if(chk.length) obj.checklist=chk;
+  } else if(tipoUI==='compromisso'){
+    var un=UNIDADES[v.unidade]?v.unidade:'meses';
+    var lim={dias:365,semanas:104,meses:120,anos:50}[un];
+    var itv=parseInt(v.intervalo,10);
+    if(isNaN(itv)||itv<1||itv>lim) return {ok:false,msg:'Repetir a cada: use um número de 1 a '+lim+' ('+un+').'};
+    if(un==='meses'&&dt.d>28) return {ok:false,msg:'Para repetir por meses, use um dia de 1 a 28.'};
+    obj.tipo='compromisso'; obj.motivo=rel||'Não informado';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y; obj.intervalo=itv; obj.unidade=un;
+    var ul=parseDataBR(v.ultima);
+    if(ul){ obj.ultimaDia=ul.d; obj.ultimaMes=ul.m; obj.ultimaAno=ul.y; }
+  } else if(tipoUI==='retorno'){
+    var tel2=onlyDigits(v.telefone);
+    if(tel2 && (tel2.length<10||tel2.length>11)) return {ok:false,msg:'Telefone incompleto. Use DDD + número.'};
+    obj.tipo='retorno'; obj.motivo=rel||'Não informado';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y;
+    if(tel2) obj.telefone=tel2;
+    if(v.feito===true) obj.feito=true;
+  } else if(tipoUI==='contagem'){
+    var md=parseIntList(v.marcos,1,100000,12);
+    if(md===null) return {ok:false,msg:'Marcos: use quantidades de dias de 1 a 100000 separadas por vírgula (máximo 12).'};
+    md.sort(function(a,b){ return a-b; });
+    obj.tipo='contagem'; obj.motivo=rel||'Não informado';
+    obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y; obj.marcos=md;
   } else if(tipoUI==='meta'){
     obj.tipo='meta'; obj.motivo=rel||'Não informado';
     obj.diaAlvo=dt.d; obj.mesAlvo=dt.m; obj.anoAlvo=dt.y;
@@ -719,19 +903,32 @@ function veventsDoRegistro(r,stamp,ref){
       }
     } else if(r.tipo==='meta'){
       summary='🎯 '+r.nome+' — '+(r.motivo||'');
+    } else if(r.tipo==='programacao'){
+      summary=(ICONES_SUBTIPO[r.subtipo]||'📍')+' '+r.nome;
+    } else if(r.tipo==='compromisso'){
+      summary='🔁 '+r.nome+' — '+(r.motivo||'');
+      var fr={dias:'DAILY',semanas:'WEEKLY',meses:'MONTHLY',anos:'YEARLY'}[r.unidade||'meses'];
+      rrule='RRULE:FREQ='+fr+';INTERVAL='+(r.intervalo||1);
+      if(r.unidade==='anos'&&e.data.getMonth()===1&&e.data.getDate()===29) rrule='RRULE:FREQ=YEARLY;INTERVAL='+(r.intervalo||1)+';BYMONTH=2;BYMONTHDAY=-1';
+    } else if(r.tipo==='retorno'){
+      summary='📞 Retornar: '+r.nome+' — '+(r.motivo||'');
+    } else if(r.tipo==='contagem'){
+      summary='🏁 '+r.nome+' — '+(e.kind==='ano'?e.idade+(e.idade===1?' ano':' anos'):e.idade+' dias');
     } else {
       summary='📌 '+r.nome+' — '+(r.motivo||'');
       if(r.recorrencia==='anual') rrule=(r.diaAlvo===29&&r.mesAlvo===2)?'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1':'RRULE:FREQ=YEARLY';
       else if(r.recorrencia==='mensal') rrule='RRULE:FREQ=MONTHLY';
     }
-    var desc=e.texto+(r.notas?'\n'+r.notas:'')+'\nFênix Datas e Lembretes';
+    var desc=e.texto+(r.local?'\nLocal: '+r.local:'')+(r.hora?'\nHorário: '+r.hora:'')+(r.participantes?'\nParticipantes: '+r.participantes:'')+(r.notas?'\n'+r.notas:'')+'\nFênix Datas e Lembretes';
+    var fimEv=e.fim||e.data;
     var L=['BEGIN:VEVENT',
       'UID:'+rid+'-'+e.kind+(e.idade!=null?e.idade:'')+'@fenix-datas-e-lembretes',
       'DTSTAMP:'+stamp,
       'DTSTART;VALUE=DATE:'+icsData(e.data),
-      'DTEND;VALUE=DATE:'+icsData(new Date(e.data.getFullYear(),e.data.getMonth(),e.data.getDate()+1)),
+      'DTEND;VALUE=DATE:'+icsData(new Date(fimEv.getFullYear(),fimEv.getMonth(),fimEv.getDate()+1)),
       'SUMMARY:'+icsEscape(summary),
       'DESCRIPTION:'+icsEscape(desc)];
+    if(r.local) L.push('LOCATION:'+icsEscape(r.local));
     if(rrule) L.push(rrule);
     info.avisos.forEach(function(n){
       L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(summary+(n===0?' — hoje':' — em '+n+' dia(s)')),'TRIGGER:'+icsTrigger(n),'END:VALARM');
@@ -758,10 +955,10 @@ function csvCell(v){
   return s;
 }
 function buildCSV(regs){
-  var head=['tipo','nome','relacao_ou_motivo','data','recorrencia','marcos','avisos','categoria','telefone','notas','caixinha_alvo','caixinha_guardado'];
+  var head=['tipo','nome','relacao_ou_motivo','data','recorrencia','marcos','avisos','categoria','telefone','notas','caixinha_alvo','caixinha_guardado','subtipo','termino','horario','local','participantes','orcamento','gasto','repetir_a_cada','unidade','itens'];
   var rows=regs.map(function(r){
     var v=recordToValues(r);
-    return [v.tipoUI,v.nome,v.relacao,v.data,v.recorrencia,v.marcos,v.avisos,v.categoria,v.telefone,v.notas,v.cxAlvo,v.cxGuardado];
+    return [v.tipoUI,v.nome,v.relacao,v.data,v.recorrencia,v.marcos,v.avisos,v.categoria,v.telefone,v.notas,v.cxAlvo,v.cxGuardado,r.tipo==='programacao'?v.subtipo:'',v.fim,v.hora,v.local,v.participantes,v.orcamento,v.gasto,r.tipo==='compromisso'?v.intervalo:'',r.tipo==='compromisso'?v.unidade:'',v.lista.replace(/\n/g,' | ')];
   });
   return '\ufeff'+[head].concat(rows).map(function(row){ return row.map(csvCell).join(';'); }).join('\r\n');
 }
@@ -770,6 +967,16 @@ function removerId(r){ var c={}; for(var k in r){ if(k!=='id') c[k]=r[k]; } retu
 
 /* ===== CONTEÚDO (manual e changelog) — compartilhado entre o app e a geração dos arquivos MD/PDF ===== */
 var CHANGELOG = [
+  { v:'2.0', criado:'26/12/2026', modificado:'26/12/2026', itens:[
+    'Novo tipo Programação: viagem, acampamento, trilha, evento, reunião, consulta, curso e outros, com início, término, horário, local, quem vai, orçamento e gasto. Mostra "Dia 2 de 5" durante a programação.',
+    'Checklist em cada programação, marcado direto no cartão, com contador de itens prontos.',
+    'Novo tipo Compromisso que se repete (a cada N dias, semanas, meses ou anos), com o botão Feito hoje que recalcula a próxima vez.',
+    'Novo tipo Retornar contato, com botão Chamar no WhatsApp e botão Feito.',
+    'Novo tipo Contagem de dias: há quantos dias algo começou e aviso dos marcos (em dias e em anos).',
+    'Ideias de presente nos aniversários, com lista de comprados.',
+    'Avisos padrão próprios para cada tipo; o aviso diário com o app fechado e a agenda (.ics) entendem os tipos novos.',
+    'Backup JSON e planilha CSV incluem os campos novos. As regras do Firestore passam a aceitar os quatro tipos novos (publique o firestore.rules).'
+  ]},
   { v:'1.9', criado:'26/12/2026', modificado:'26/12/2026', itens:[
     'Correção: quando o Firebase recusa gravar (por exemplo, regras do Firestore ainda não atualizadas), o app agora mostra uma janela com o motivo real e diz que NADA foi gravado, em vez de um aviso rápido que sumia e deixava parecer que tinha salvo.',
     'O mesmo vale para falhas ao editar, excluir e ao ler os registros.'
@@ -893,21 +1100,30 @@ var MANUAL = [
     '- Calendário do celular: exporte o .ics. Os alarmes tocam mesmo com o app fechado.',
     '- Avisos com o app fechado (push): em Sobre, toque em Ativar avisos com o app fechado. Exige a configuração descrita no LEIAME (chave Web Push e Cloud Function).'
   ]},
-  { t:'9. Backup', l:[
+  { t:'9. Programações, compromissos, retornos e contagens (v2.0)', l:[
+    'Na aba Novo, além de pessoa, empresa, casamento, evento único e vencimento, existem quatro tipos novos:',
+    '- Programação (viagem, acampamento, trilha, evento, reunião, consulta, curso, outro): data de início, término opcional, horário, local, quem vai, orçamento previsto e quanto já gastou. A contagem regressiva vira "Dia 2 de 5" enquanto a programação acontece. Os avisos padrão são 30, 7, 1 e 0 dias antes do início; durante a programação o app não repete o aviso. Na agenda (.ics) entra o período inteiro com o local.',
+    '- Checklist da programação: escreva um item por linha (o que levar, o que reservar, documentos). Escreva [x] no começo da linha para marcar como feito. No cartão, toque no item para marcar ou desmarcar; o contador mostra "3 de 8".',
+    '- Compromisso que se repete: troca de óleo, revisão, vacina, remédio por período, limpeza da caixa d\'água. Informe a data base (a última vez ou a primeira), de quanto em quanto tempo (dias, semanas, meses ou anos). Depois de fazer, toque em Feito hoje: a próxima vez é recalculada a partir de hoje. Repetir por meses exige dia de 1 a 28.',
+    '- Retornar contato: nome, assunto, data e telefone. O botão Chamar abre o WhatsApp com uma mensagem pronta; o botão Feito tira o retorno da lista (em Concluídos há o Reabrir).',
+    '- Contagem de dias (marcos): data de início no passado (ex.: o dia em que você parou de fumar ou começou na empresa) e marcos em dias (ex.: 7, 30, 100, 365). O cartão mostra há quantos dias a contagem começou e avisa a chegada de cada marco e de cada aniversário da contagem.',
+    '- Ideias de presente: nos aniversários, na seção de opções do formulário, escreva uma ideia por linha ([x] no começo marca como comprado). O cartão mostra "Presentes: 1 de 3" e você marca ao comprar.'
+  ]},
+  { t:'10. Backup', l:[
     'Em Sobre:',
     '- Exportar backup (JSON): guarda todos os registros em um arquivo.',
     '- Exportar planilha (CSV): abre no Excel.',
     '- Importar backup (JSON): lê o arquivo e acrescenta só os registros que ainda não existem (mesmo tipo, nome e data).'
   ]},
-  { t:'10. Regras de datas', l:[
+  { t:'11. Regras de datas', l:[
     '- Nascido em 29/02: em anos sem 29/02, o aniversário é contado em 28/02.',
     '- Padrão de data: dd/mm/aaaa com o ano de 4 dígitos (01/12/1973). Datas com ano de 2 dígitos são recusadas com uma mensagem.',
     '- Eventos únicos e vencimentos sem repetição, depois de passados, vão para Concluídos.'
   ]},
-  { t:'11. Sobre e compartilhar', l:[
+  { t:'12. Sobre e compartilhar', l:[
     'A aba Sobre reúne backup, avisos com o app fechado, instalação no celular, este manual (visualizar e baixar em MD e PDF), o changelog e os botões para compartilhar o app pelo WhatsApp e por e-mail.'
   ]},
-  { t:'12. Conta, privacidade e instalação', l:[
+  { t:'13. Conta, privacidade e instalação', l:[
     '- Menu da conta: círculo com as suas iniciais no topo. Mostra seu nome e e-mail, Ativar avisos, Ajuda (abre este manual) e Sair.',
     '- Instalar no celular: em Sobre, Instalar no celular. No Android, toque em Instalar o app. No iPhone, use Compartilhar e depois Adicionar à Tela de Início. Instalado, o app abre mais rápido e funciona melhor sem internet.',
     '- Excluir minha conta e meus dados: em Sobre, no quadro Conta e privacidade. Pede a sua senha e a palavra APAGAR e apaga todos os registros, os aparelhos cadastrados para aviso e a conta. Não tem volta; faça um backup antes.',
@@ -967,7 +1183,7 @@ function gerarManualPDF(JsPDF,versao){
 
 
 /* ===================== APP ===================== */
-var APP_VERSION = '1.9';
+var APP_VERSION = '2.0';
 /* Caminho dos dados no Firestore: dados_pessoais/{uid}/{APP_ID}/registro__{id} e dispositivo__{token} */
 var APP_ID = 'datas-lembretes';
 var PREF_REG = 'registro__', PREF_DISP = 'dispositivo__';
@@ -1223,6 +1439,7 @@ function applyMask(el,kind){
   else if(kind==='diames') el.value=maskDiaMes(el.value);
   else if(kind==='phone') el.value=maskPhone(el.value);
   else if(kind==='money') el.value=maskMoney(el.value);
+  else if(kind==='time') el.value=maskHora(el.value);
 }
 function opt(v,label,sel){ return '<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(label)+'</option>'; }
 function buildForm(prefix,v,modo,id){
@@ -1230,18 +1447,30 @@ function buildForm(prefix,v,modo,id){
   var h='<div class="fenix-form" data-prefix="'+prefix+'">';
   h+='<div class="field"><label for="'+p+'tipo">Tipo</label><select id="'+p+'tipo" class="f-tipo" data-prefix="'+prefix+'">'+
      opt('pessoa','Pessoa (aniversário)',tipo==='pessoa')+opt('empresa','Empresa (fundação)',tipo==='empresa')+opt('casamento','Casamento (bodas)',tipo==='casamento')+
-     opt('meta','Evento único',tipo==='meta')+opt('vencimento','Vencimento',tipo==='vencimento')+'</select></div>';
+     opt('meta','Evento único',tipo==='meta')+opt('vencimento','Vencimento',tipo==='vencimento')+
+     opt('programacao','Programação (viagem, trilha...)',tipo==='programacao')+opt('compromisso','Compromisso que se repete',tipo==='compromisso')+
+     opt('retorno','Retornar contato',tipo==='retorno')+opt('contagem','Contagem de dias (marcos)',tipo==='contagem')+'</select></div>';
   h+='<div class="field"><label for="'+p+'nome">Nome</label><input id="'+p+'nome" maxlength="120" value="'+esc(v.nome||'')+'" placeholder="Ex.: Maria"></div>';
   h+='<div class="field"><label for="'+p+'relacao" data-lbl="relacao">Relação</label><input id="'+p+'relacao" maxlength="120" value="'+esc(v.relacao||'')+'" placeholder="Ex.: sobrinha"></div>';
   h+='<div class="field"><label for="'+p+'data" data-lbl="data">Data de nascimento</label><input id="'+p+'data" inputmode="numeric" data-mask="date" maxlength="10" placeholder="01/12/1973" value="'+esc(v.data||'')+'"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'subtipo">Que tipo de programação</label><select id="'+p+'subtipo">'+Object.keys(SUBTIPOS).map(function(k){ return opt(k,(ICONES_SUBTIPO[k]||'')+' '+SUBTIPOS[k],(v.subtipo||'viagem')===k); }).join('')+'</select></div>';
+  h+='<div class="field g-prog"><label for="'+p+'fim">Data de término (opcional, se durar mais de um dia)</label><input id="'+p+'fim" inputmode="numeric" data-mask="date" maxlength="10" placeholder="12/01/2027" value="'+esc(v.fim||'')+'"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'hora">Horário de início (opcional)</label><input id="'+p+'hora" inputmode="numeric" data-mask="time" maxlength="5" placeholder="07:30" value="'+esc(v.hora||'')+'"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'local">Local</label><input id="'+p+'local" maxlength="120" value="'+esc(v.local||'')+'" placeholder="Ex.: Serra de Itabaiana"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'participantes">Quem vai</label><input id="'+p+'participantes" maxlength="120" value="'+esc(v.participantes||'')+'" placeholder="Ex.: eu, Ana e as crianças"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'orcamento">Orçamento previsto</label><input id="'+p+'orcamento" inputmode="numeric" data-mask="money" value="'+esc(v.orcamento||'')+'" placeholder="R$ 0,00"></div>';
+  h+='<div class="field g-prog"><label for="'+p+'gasto">Já gasto</label><input id="'+p+'gasto" inputmode="numeric" data-mask="money" value="'+esc(v.gasto||'')+'" placeholder="R$ 0,00"></div>';
+  h+='<div class="row g-comp"><div class="field"><label for="'+p+'intervalo">Repetir a cada</label><input id="'+p+'intervalo" inputmode="numeric" maxlength="3" value="'+esc(v.intervalo||'1')+'"></div>'+
+     '<div class="field"><label for="'+p+'unidade">Unidade</label><select id="'+p+'unidade">'+opt('dias','dia(s)',v.unidade==='dias')+opt('semanas','semana(s)',v.unidade==='semanas')+opt('meses','mês(es)',(v.unidade||'meses')==='meses')+opt('anos','ano(s)',v.unidade==='anos')+'</select></div></div>';
   h+='<div class="field g-venc"><label for="'+p+'recorrencia">Repetir</label><select id="'+p+'recorrencia">'+
      opt('unica','Só uma vez',(v.recorrencia||'unica')==='unica')+opt('mensal','Todo mês (dia 1 a 28)',v.recorrencia==='mensal')+opt('anual','Todo ano',v.recorrencia==='anual')+'</select></div>';
-  h+='<div class="field g-aniv"><label for="'+p+'marcos">Marcos (idades ou anos, separados por vírgula)</label><input id="'+p+'marcos" class="f-marcos" data-prefix="'+prefix+'" value="'+esc(v.marcos||'')+'" placeholder="Ex.: 15, 18, 50"></div>';
+  h+='<div class="field g-marcos"><label for="'+p+'marcos" data-lbl="marcos">Marcos (idades ou anos, separados por vírgula)</label><input id="'+p+'marcos" class="f-marcos" data-prefix="'+prefix+'" value="'+esc(v.marcos||'')+'" placeholder="Ex.: 15, 18, 50"></div>';
   h+='<div class="field g-meta"><label for="'+p+'idadeAlvo">Idade que completa (opcional)</label><input id="'+p+'idadeAlvo" inputmode="numeric" value="'+esc(v.idadeAlvo||'')+'" placeholder="Ex.: 60"></div>';
   h+='<div class="field"><label for="'+p+'categoria">Categoria</label><select id="'+p+'categoria">'+CATEGORIAS.map(function(c){ return opt(c,c,(v.categoria||'Família')===c); }).join('')+'</select></div>';
   h+='<details class="adv"><summary>Opções avançadas</summary><div class="det-body">';
   h+='<div class="field"><label for="'+p+'avisos">Avisar com quantos dias de antecedência</label><input id="'+p+'avisos" value="'+esc(v.avisos||DEFAULT_AVISOS.join(', '))+'" placeholder="10, 5, 3, 1, 0"></div>';
-  h+='<div class="field g-aniv"><label for="'+p+'telefone">Telefone (para o botão Parabéns)</label><input id="'+p+'telefone" inputmode="tel" data-mask="phone" value="'+esc(v.telefone||'')+'" placeholder="(79) 9 9999-9999"></div>';
+  h+='<div class="field g-tel"><label for="'+p+'telefone" data-lbl="telefone">Telefone (para o botão Parabéns)</label><input id="'+p+'telefone" inputmode="tel" data-mask="phone" value="'+esc(v.telefone||'')+'" placeholder="(79) 9 9999-9999"></div>';
+  h+='<div class="field g-lista"><label for="'+p+'lista" data-lbl="lista">Lista (um item por linha)</label><textarea id="'+p+'lista" rows="4" maxlength="3500" placeholder="">'+esc(v.lista||'')+'</textarea></div>';
   h+='<div class="field"><label for="'+p+'notas">Notas (ideia de presente, local da festa...)</label><input id="'+p+'notas" maxlength="300" value="'+esc(v.notas||'')+'"></div>';
   h+='<div class="field"><label for="'+p+'cxAlvo">Caixinha: valor-alvo</label><input id="'+p+'cxAlvo" inputmode="numeric" data-mask="money" value="'+esc(v.cxAlvo||'')+'" placeholder="R$ 0,00"></div>';
   h+='<div class="field"><label for="'+p+'cxGuardado">Caixinha: já guardado</label><input id="'+p+'cxGuardado" inputmode="numeric" data-mask="money" value="'+esc(v.cxGuardado||'')+'" placeholder="R$ 0,00"></div>';
@@ -1252,17 +1481,31 @@ function buildForm(prefix,v,modo,id){
      (modo==='edit'?'<button class="btn-mini" data-act="fecharModal">Cancelar</button>':'')+'</div></div>';
   return h;
 }
-function afterFormRender(prefix){ applyFormTipo(prefix); refreshCaixinhaOptions(prefix); dirty[prefix]=false; }
-function applyFormTipo(prefix){
+function afterFormRender(prefix){ applyFormTipo(prefix); dirty[prefix]=false; }
+var AVISOS_PADRAO={base:'10, 5, 3, 1, 0',programacao:'30, 7, 1, 0',compromisso:'3, 1, 0',retorno:'1, 0',contagem:'7, 1, 0'};
+function applyFormTipo(prefix,mudou){
   var sel=byId(prefix+'-tipo'); if(!sel) return;
   var tipo=sel.value, root=document.querySelector('.fenix-form[data-prefix="'+prefix+'"]');
   var aniv=(tipo==='pessoa'||tipo==='empresa'||tipo==='casamento');
-  root.querySelectorAll('.g-aniv').forEach(function(e){ e.style.display=aniv?'':'none'; });
-  root.querySelectorAll('.g-venc').forEach(function(e){ e.style.display=(tipo==='vencimento')?'':'none'; });
-  root.querySelectorAll('.g-meta').forEach(function(e){ e.style.display=(tipo==='meta')?'':'none'; });
+  function mostrar(cls,on){ root.querySelectorAll('.'+cls).forEach(function(e){ e.style.display=on?'':'none'; }); }
+  mostrar('g-aniv',aniv); mostrar('g-venc',tipo==='vencimento'); mostrar('g-meta',tipo==='meta');
+  mostrar('g-prog',tipo==='programacao'); mostrar('g-comp',tipo==='compromisso');
+  mostrar('g-marcos',aniv||tipo==='contagem'); mostrar('g-tel',aniv||tipo==='retorno'); mostrar('g-lista',aniv||tipo==='programacao');
   var lblRel=root.querySelector('[data-lbl="relacao"]'), lblData=root.querySelector('[data-lbl="data"]');
-  lblRel.textContent=aniv?'Relação (ex.: sobrinha, cliente, meus pais)':'Motivo (ex.: renovar a CNH, festa de formatura)';
-  lblData.textContent={pessoa:'Data de nascimento',empresa:'Data de fundação',casamento:'Data do casamento',meta:'Data do evento',vencimento:'Data do vencimento'}[tipo];
+  lblRel.textContent=aniv?'Relação (ex.: sobrinha, cliente, meus pais)':(tipo==='programacao'?'Descrição (ex.: férias em família)':(tipo==='retorno'?'Assunto (ex.: enviar o orçamento)':'Motivo (ex.: renovar a CNH, trocar o óleo)'));
+  lblData.textContent={pessoa:'Data de nascimento',empresa:'Data de fundação',casamento:'Data do casamento',meta:'Data do evento',vencimento:'Data do vencimento',programacao:'Data de início',compromisso:'Data base (a última vez ou a primeira vez)',retorno:'Data do retorno',contagem:'Data de início da contagem'}[tipo];
+  var inD=byId(prefix+'-data'), inN=byId(prefix+'-nome'), inR=byId(prefix+'-relacao');
+  if(inD) inD.placeholder=aniv?'01/12/1973':(tipo==='contagem'?'01/12/2026':'10/01/2027');
+  if(inN) inN.placeholder={programacao:'Ex.: Acampamento na praia',compromisso:'Ex.: Troca de óleo',retorno:'Ex.: João Silva',contagem:'Ex.: Sem refrigerante'}[tipo]||'Ex.: Maria';
+  if(inR) inR.placeholder=aniv?'Ex.: sobrinha':({programacao:'Ex.: férias em família',compromisso:'Ex.: carro',retorno:'Ex.: enviar orçamento',contagem:'Ex.: desafio de saúde'}[tipo]||'Ex.: renovar a CNH');
+  var lm=root.querySelector('[data-lbl="marcos"]'); if(lm) lm.textContent=(tipo==='contagem')?'Marcos em dias, separados por vírgula (ex.: 7, 30, 100, 365)':'Marcos (idades ou anos, separados por vírgula)';
+  var lt=root.querySelector('[data-lbl="telefone"]'); if(lt) lt.textContent=(tipo==='retorno')?'Telefone (para o botão Chamar no WhatsApp)':'Telefone (para o botão Parabéns)';
+  var ll=root.querySelector('[data-lbl="lista"]'); if(ll) ll.textContent=(tipo==='programacao')?'Checklist: o que levar e o que fazer (um item por linha; [x] no começo marca como feito)':'Ideias de presente (uma por linha; [x] no começo marca como comprado)';
+  if(mudou){
+    var av=byId(prefix+'-avisos'), padroes=Object.keys(AVISOS_PADRAO).map(function(k){ return AVISOS_PADRAO[k]; });
+    if(av&&padroes.indexOf(av.value.trim())>=0) av.value=AVISOS_PADRAO[tipo]||AVISOS_PADRAO.base;
+  }
+  refreshCaixinhaOptions(prefix);
 }
 function refreshCaixinhaOptions(prefix){
   var sel=byId(prefix+'-cxMarco'); if(!sel) return;
@@ -1270,13 +1513,16 @@ function refreshCaixinhaOptions(prefix){
   var marcos=parseIntList(byId(prefix+'-marcos').value,1,200,12)||[];
   marcos.sort(function(a,b){ return a-b; });
   var h=opt('','Próxima data do registro',want==='');
-  marcos.forEach(function(m){ h+=opt(String(m),'Marco de '+m+' anos',want===String(m)); });
+  var un=(byId(prefix+'-tipo')&&byId(prefix+'-tipo').value==='contagem')?' dias':' anos';
+  marcos.forEach(function(m){ h+=opt(String(m),'Marco de '+m+un,want===String(m)); });
   sel.innerHTML=h; sel.setAttribute('data-want','');
 }
 function readFormValues(prefix){
   function g(n){ var e=byId(prefix+'-'+n); return e?e.value:''; }
   return {tipoUI:g('tipo'),nome:g('nome'),relacao:g('relacao'),data:g('data'),recorrencia:g('recorrencia'),marcos:g('marcos'),idadeAlvo:g('idadeAlvo'),
-    avisos:g('avisos'),categoria:g('categoria'),telefone:g('telefone'),notas:g('notas'),cxAlvo:g('cxAlvo'),cxGuardado:g('cxGuardado'),cxMarco:g('cxMarco')};
+    avisos:g('avisos'),categoria:g('categoria'),telefone:g('telefone'),notas:g('notas'),cxAlvo:g('cxAlvo'),cxGuardado:g('cxGuardado'),cxMarco:g('cxMarco'),
+    subtipo:g('subtipo'),fim:g('fim'),hora:g('hora'),local:g('local'),participantes:g('participantes'),orcamento:g('orcamento'),gasto:g('gasto'),
+    intervalo:g('intervalo'),unidade:g('unidade'),lista:g('lista')};
 }
 ACTIONS.formSave=function(el){
   var prefix=el.getAttribute('data-prefix'), modo=el.getAttribute('data-modo'), id=el.getAttribute('data-id');
@@ -1290,7 +1536,7 @@ ACTIONS.formSave=function(el){
   var agora=new Date().toISOString(), obj=res.obj;
   obj.atualizadoEm=agora;
   if(modo==='edit'){
-    var orig=getReg(id); obj.criadoEm=(orig&&orig.criadoEm)||agora;
+    var orig=getReg(id); obj.criadoEm=(orig&&orig.criadoEm)||agora; if(orig&&orig.feito&&obj.tipo==='retorno') obj.feito=true; if(orig&&orig.ultimaAno&&obj.tipo==='compromisso'){ obj.ultimaDia=orig.ultimaDia; obj.ultimaMes=orig.ultimaMes; obj.ultimaAno=orig.ultimaAno; }
     setDoc(docRef(id),obj).catch(function(err){ falhaBanco(err,'salvar a alteração'); });
   } else {
     obj.criadoEm=agora;
@@ -1419,7 +1665,8 @@ ACTIONS.saveNo=function(el){
 /* ---------- Início ---------- */
 function iconeDe(r,e){
   if(r.tipo==='aniversario'){ if(e.kind==='marco') return '🎯'; return {empresa:'🏢',casamento:'💍'}[r.entidade]||'🎂'; }
-  return r.tipo==='vencimento'?'📌':'🎯';
+  if(r.tipo==='programacao') return ICONES_SUBTIPO[r.subtipo]||'📍';
+  return {vencimento:'📌',compromisso:'🔁',retorno:'📞',contagem:'🏁'}[r.tipo]||'🎯';
 }
 function eventosFlat(maxDias){
   var out=[];
@@ -1431,6 +1678,7 @@ function eventosFlat(maxDias){
   return out;
 }
 function badgeHTML(ev,info){
+  if(ev.andamento&&!ev.concluido) return '<div class="reg-badge b0">🧳 Dia '+ev.andamento.dia+' de '+ev.andamento.total+'</div>';
   var nv=nivelAlerta(ev.dias,info.avisos,ev.concluido);
   var emoji={b1:'🔴 ',b3:'🟠 ',b5:'🟠 ',b10:'🟡 '}[nv]||'';
   return '<div class="reg-badge '+nv+'">'+(nv==='done'?'Concluído':emoji+labelDias(ev.dias))+'</div>';
@@ -1467,6 +1715,34 @@ function caixinhaHTML(r,info){
   h+='<div class="cx-upd"><input id="cxg-'+esc(r.id)+'" inputmode="numeric" data-mask="money" placeholder="Valor guardado" aria-label="Atualizar valor guardado"><button class="btn-mini yes" data-act="caixinhaAtualizar" data-id="'+esc(r.id)+'">Atualizar</button></div></div>';
   return h;
 }
+function listaHTML(r,campo,titulo){
+  var arr=r[campo]; if(!Array.isArray(arr)||!arr.length) return '';
+  var feitos=arr.filter(function(x){ return x&&x.ok; }).length;
+  var h='<div class="lista-card"><div class="lc-top">'+titulo+': '+feitos+' de '+arr.length+(feitos===arr.length?' ✅':'')+'</div>';
+  arr.forEach(function(x,i){
+    h+='<button class="chk" data-act="toggleItem" data-id="'+esc(r.id)+'" data-lst="'+campo+'" data-i="'+i+'" aria-pressed="'+(x.ok?'true':'false')+'"><span class="box" aria-hidden="true">'+(x.ok?'✓':'')+'</span><span class="txt">'+esc(x.t)+'</span></button>';
+  });
+  return h+'</div>';
+}
+function extrasHTML(r){
+  var h='';
+  if(r.tipo==='programacao'){
+    if(r.local) h+='<div class="info-line">📍 '+esc(r.local)+'</div>';
+    if(r.participantes) h+='<div class="info-line">👥 '+esc(r.participantes)+'</div>';
+    if(r.orcamento>0||r.gasto>0){
+      var t='💵 ';
+      if(r.orcamento>0){ t+='Orçamento '+formatBRL(r.orcamento); if(r.gasto>0) t+=' • gasto '+formatBRL(r.gasto)+' ('+Math.round(r.gasto/r.orcamento*100)+'%)'+(r.gasto>r.orcamento?' ⚠️ acima do previsto':' • resta '+formatBRL(r.orcamento-r.gasto)); }
+      else t+='Gasto '+formatBRL(r.gasto);
+      h+='<div class="info-line">'+t+'</div>';
+    }
+    h+=listaHTML(r,'checklist','✅ Checklist');
+  } else if(r.tipo==='aniversario'){
+    h+=listaHTML(r,'presentes','🎁 Presentes');
+  } else if(r.tipo==='retorno'&&r.telefone){
+    h+='<div class="info-line">📱 '+esc(maskPhone(r.telefone))+'</div>';
+  }
+  return h;
+}
 function cardHTML(it){
   var r=it.r, info=it.info, ev=info.eventos[0], nv=nivelAlerta(ev.dias,info.avisos,ev.concluido);
   var h='<div class="reg-card '+(nv==='n'?'':nv)+'"><div class="reg-top"><div><div class="reg-name">'+iconeDe(r,ev)+' '+esc(info.titulo)+'</div><div class="reg-sub">'+esc(ev.texto)+'</div>';
@@ -1474,12 +1750,15 @@ function cardHTML(it){
   if(!ev.concluido&&ev.dias>0&&info.avisos.indexOf(ev.dias)>=0) h+='<span class="tag-aviso">🔔 Dia de aviso</span>';
   h+='</div>'+badgeHTML(ev,info)+'</div>';
   info.eventos.slice(1,5).forEach(function(e){ h+='<div class="extra-line">↳ '+esc(e.texto)+' • '+esc(labelDias(e.dias))+'</div>'; });
+  h+=extrasHTML(r);
   if(r.notas) h+='<div class="nota">📝 '+esc(r.notas)+'</div>';
   h+=caixinhaHTML(r,info);
   h+='<div class="reg-actions"><button class="reg-action edit" data-act="editar" data-id="'+esc(r.id)+'">✏️ Editar</button>'+
      '<button class="reg-action alt" data-act="exportarPDF" data-id="'+esc(r.id)+'">📄 PDF</button>'+
      '<button class="reg-action alt" data-act="exportarICS" data-id="'+esc(r.id)+'">📅 Agenda</button>';
-  if(r.tipo==='aniversario'&&r.telefone) h+='<button class="reg-action alt" data-act="whatsapp" data-id="'+esc(r.id)+'">💬 Parabéns</button>';
+  if((r.tipo==='aniversario'||r.tipo==='retorno')&&r.telefone) h+='<button class="reg-action alt" data-act="whatsapp" data-id="'+esc(r.id)+'">💬 '+(r.tipo==='retorno'?'Chamar':'Parabéns')+'</button>';
+  if(r.tipo==='compromisso') h+='<button class="reg-action alt" data-act="feitoHoje" data-id="'+esc(r.id)+'">✔ Feito hoje</button>';
+  if(r.tipo==='retorno') h+='<button class="reg-action alt" data-act="retornoFeito" data-id="'+esc(r.id)+'">'+(r.feito?'↩ Reabrir':'✔ Feito')+'</button>';
   h+='<button class="reg-action del" data-act="excluir" data-id="'+esc(r.id)+'">🗑️ Excluir</button></div></div>';
   return h;
 }
@@ -1508,10 +1787,30 @@ ACTIONS.caixinhaAtualizar=function(el){
   var cx={valorAlvo:r.caixinha.valorAlvo,guardado:Math.round(parseMoney(inp.value)*100)/100,marco:(r.caixinha.marco==null?null:r.caixinha.marco)};
   setDoc(docRef(id),{caixinha:cx,atualizadoEm:new Date().toISOString()},{merge:true}).then(function(){ toast('Caixinha atualizada.'); }).catch(function(){ toast('Não foi possível atualizar agora.'); });
 };
+ACTIONS.toggleItem=function(el){
+  var id=el.getAttribute('data-id'), lst=el.getAttribute('data-lst'), i=parseInt(el.getAttribute('data-i'),10), r=getReg(id);
+  if(!r||(lst!=='checklist'&&lst!=='presentes')||!Array.isArray(r[lst])||!r[lst][i]) return;
+  var arr=r[lst].map(function(x){ return {t:x.t,ok:!!x.ok}; }); arr[i].ok=!arr[i].ok;
+  var patch={atualizadoEm:new Date().toISOString()}; patch[lst]=arr;
+  setDoc(docRef(id),patch,{merge:true}).catch(function(err){ falhaBanco(err,'atualizar a lista'); });
+};
+ACTIONS.feitoHoje=function(el){
+  var id=el.getAttribute('data-id'), r=getReg(id); if(!r||r.tipo!=='compromisso') return;
+  var h=hojeZero();
+  setDoc(docRef(id),{ultimaDia:h.getDate(),ultimaMes:h.getMonth()+1,ultimaAno:h.getFullYear(),atualizadoEm:new Date().toISOString()},{merge:true})
+    .then(function(){ toast('Anotado: feito hoje. A próxima vez foi recalculada.'); }).catch(function(err){ falhaBanco(err,'anotar que foi feito'); });
+};
+ACTIONS.retornoFeito=function(el){
+  var id=el.getAttribute('data-id'), r=getReg(id); if(!r||r.tipo!=='retorno') return;
+  var novo=!r.feito;
+  setDoc(docRef(id),{feito:novo,atualizadoEm:new Date().toISOString()},{merge:true})
+    .then(function(){ toast(novo?'Retorno marcado como feito.':'Retorno reaberto.'); }).catch(function(err){ falhaBanco(err,'atualizar o retorno'); });
+};
 ACTIONS.whatsapp=function(el){
   var r=getReg(el.getAttribute('data-id')); if(!r||!r.telefone){ toast('Cadastre um telefone nas opções avançadas.'); return; }
   var tel=onlyDigits(r.telefone), num=(tel.length<=11)?'55'+tel:tel, pn=String(r.nome).split(' ')[0], msg;
-  if(r.entidade==='empresa') msg='Parabéns, '+r.nome+', pelo aniversário! 🎉 Muito sucesso e conquistas pela frente!';
+  if(r.tipo==='retorno') msg='Olá, '+pn+'! Tudo bem? Estou retornando o contato sobre: '+(r.motivo&&r.motivo!=='Não informado'?r.motivo:'nossa conversa')+'.';
+  else if(r.entidade==='empresa') msg='Parabéns, '+r.nome+', pelo aniversário! 🎉 Muito sucesso e conquistas pela frente!';
   else if(r.entidade==='casamento') msg='Parabéns, '+r.nome+', pelas bodas! 💍 Muito amor e felicidade sempre!';
   else msg='Parabéns, '+pn+'! 🎉 Que este dia seja cheio de alegria, saúde e realizações. Feliz aniversário!';
   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank','noopener');
@@ -1729,7 +2028,7 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target;
-  if(el.classList&&el.classList.contains('f-tipo')) applyFormTipo(el.getAttribute('data-prefix'));
+  if(el.classList&&el.classList.contains('f-tipo')) applyFormTipo(el.getAttribute('data-prefix'),true);
   if(el.id==='import-file'){ importarArquivo(el.files&&el.files[0]); el.value=''; }
   markDirty(el);
 });
